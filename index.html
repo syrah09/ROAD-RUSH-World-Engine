@@ -162,7 +162,7 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
 .slot-icon{font-size:30px;color:#ffcf54;line-height:1.2}#slot-dots{display:flex;justify-content:center;gap:9px;margin:10px 0}#slot-dots button{width:9px;height:9px;border:0;border-radius:50%;background:#68776f;cursor:pointer}#slot-dots button[aria-current=true]{background:#ffcf54;box-shadow:0 0 8px #ffcf54}
 @media(max-width:480px){#mode-wheel button{width:54%;padding:6px}#mode-wheel button small{font-size:10px}.slot-arrow{width:26px}}
 @media(prefers-reduced-motion:reduce){#mode-wheel button{transition:none}}
-</style></head>
+</style><style>#progress-data{text-align:left;max-height:220px;overflow:auto;padding:8px;touch-action:pan-y}#progress-data p{margin:6px 0}#progress-data progress{width:100%;accent-color:#ffcf54}#progress-export{padding:8px;border:0;border-radius:8px;background:#ffcf54;color:#182820;cursor:pointer}</style></head>
 <body>
   <canvas id="game"></canvas>
 
@@ -187,7 +187,7 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
       <label><input type="radio" name="difficulty" value="intermediate" /> Intermediate</label>
       <label><input type="radio" name="difficulty" value="pro" /> Pro</label>
     </div><button class="btn" id="play-btn">Start adventure</button>
-<details><summary>Settings &amp; controls</summary><label>Graphics <select id="graphics-quality"><option value="high">High</option><option value="low">Performance</option></select></label><p>Move: A/D or arrows · Jump: Space · Roll: S · Flip: F · Answers: 1–4</p><small>Road safety questions are unofficial practice.</small></details>
+<details id="progress-panel"><summary>My learning progress</summary><div id="progress-data" aria-live="polite"></div><button type="button" id="progress-export">Export progress</button></details><details><summary>Settings &amp; controls</summary><label>Graphics <select id="graphics-quality"><option value="high">High</option><option value="low">Performance</option></select></label><p>Move: A/D or arrows · Jump: Space · Roll: S · Flip: F · Answers: 1–4</p><small>Road safety questions are unofficial practice.</small></details>
 </main></div>
 <div class="overlay hidden" id="over">
     <div class="title" style="font-size: clamp(34px, 7vw, 64px)">Journey report</div>
