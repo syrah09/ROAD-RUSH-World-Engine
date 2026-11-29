@@ -1,3 +1,4 @@
+import { setupLearning, canStartLearning, resetLearning, learningQuestion, learningLabel } from './learning.js';
 import * as THREE from 'three';
 import { createRoadRushMusic } from './music.js';
 import { createMultiplayer } from './multiplayer.js';
@@ -885,6 +886,8 @@ function resetGame() {
 }
 
 function startGame() {
+  if(!canStartLearning())return;
+  resetLearning();
   selectedLevel = document.querySelector('input[name="difficulty"]:checked')?.value || selectedLevel;
   ensureAudio();
   resetGame();
@@ -928,13 +931,14 @@ function closeLiveQuiz(){
 }
 function showQuiz(){
   if(G.state !== 'playing' || activeQuestion) return;
-  activeScenario = G.quizCount % 2 === 0;
-  activeQuestion = activeScenario ? scenarios[scenarioIndex++ % scenarios.length] : chooseQuestion(G.lastQuestionId, Math.random, selectedLevel);
+  const custom=learningQuestion();
+  activeScenario = !!custom || G.quizCount % 2 === 0;
+  activeQuestion = custom || (activeScenario ? scenarios[scenarioIndex++ % scenarios.length] : chooseQuestion(G.lastQuestionId, Math.random, selectedLevel));
   G.lastQuestionId = activeQuestion.id;
   G.quizCount++;
   quizDeadline = performance.now()+10000;
   gateZ=G.pz-Math.max(45,G.speed*7);gateOpen=false;quizGate.position.set(0,0,gateZ);quizGate.visible=true;gateBar.position.y=1.2;gateMat.color.setHex(0xffb52c);
-  ui.quizTopic.textContent = 'ROAD CHALLENGE';
+  ui.quizTopic.textContent = learningLabel().toUpperCase()+' CHALLENGE';
   ui.quizQuestion.textContent = activeQuestion.prompt;
   ui.quizFeedback.textContent = '';
   ui.quizNext.classList.add('hidden');
@@ -1252,7 +1256,7 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
   if (G.state === 'quiz') return;
   if (G.state === 'menu' || (G.state === 'over' && performance.now() - G.overAt > 400)) {
-    if (k === 'Enter' || k === 'Space') startGame();
+    if (!['INPUT','BUTTON','SELECT','TEXTAREA','SUMMARY'].includes(e.target?.tagName) && (k === 'Enter' || k === 'Space')) startGame();
     return;
   }
   if (k === 'ArrowLeft' || k === 'KeyA') move(-1);
@@ -1279,6 +1283,7 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerup', () => (gesture = null));
 window.addEventListener('pointercancel', () => (gesture = null));
 
+setupLearning();
 document.getElementById('play-btn').addEventListener('click', startGame);
 ui.over.addEventListener('click', () => {
   if (performance.now() - G.overAt > 400) startGame();
