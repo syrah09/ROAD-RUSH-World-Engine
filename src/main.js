@@ -1484,15 +1484,41 @@ const photoDog=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.45),new THREE.MeshBa
 scene.add(photoDog);photoDog.visible=false;
 let encounterIndex=0, encounterZ=null, encounterPhase='waiting', wrongCount=0;
 const extraMemes=[];
+const flippedMemes=[];
+let coinPowerSpent=0, mainMemeFlipped=false;
+const flipButton=document.createElement('button');
+flipButton.type='button';
+flipButton.style.cssText='position:fixed;bottom:72px;left:16px;z-index:30;background:#ffcf54;color:#201b10;border:0;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer';
+document.body.append(flipButton);
+flipButton.addEventListener('click',activateCoinFlip);
+window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat){e.preventDefault();activateCoinFlip();}});
+function launchMeme(m){const copy=new THREE.Mesh(m.geometry,m.material.clone());copy.position.copy(m.position);copy.scale.copy(m.scale);copy.quaternion.copy(m.quaternion);scene.add(copy);flippedMemes.push({mesh:copy,age:0,side:m.position.x<G.px?-1:1});}
+function activateCoinFlip(){
+ if(G.state!=='playing'||!activeQuestion)return;
+ const energy=Math.max(0,G.coins-coinPowerSpent);
+ const capacity=energy>=300?5:energy>=200?3:energy>=100?2:energy>=50?1:0;
+ let count=0;
+ if(capacity&&!mainMemeFlipped&&photoDog.visible&&encounterPhase==='chasing'){launchMeme(photoDog);mainMemeFlipped=true;photoDog.visible=false;count++;}
+ while(count<capacity&&extraMemes.length){const m=extraMemes.pop();launchMeme(m);scene.remove(m);m.material.dispose();count++;}
+ if(count){coinPowerSpent+=count===5?300:count===3?200:count===2?100:count===4?250:50;flash(.15);beep(660,.2,'triangle',.07,.5);}
+}
+function updateCoinFlip(dt){
+ const energy=Math.max(0,G.coins-coinPowerSpent);
+ flipButton.hidden=G.state!=='playing';
+ flipButton.disabled=energy<50||!activeQuestion;
+ flipButton.textContent='⚡ FLIP [F] · '+energy+' power';
+ for(let i=flippedMemes.length-1;i>=0;i--){const f=flippedMemes[i];f.age+=dt;f.mesh.position.x+=f.side*dt*9;f.mesh.position.z+=dt*10;f.mesh.position.y+=dt*(7-12*f.age);f.mesh.rotateZ(dt*9);if(f.age>1){scene.remove(f.mesh);f.mesh.material.dispose();flippedMemes.splice(i,1);}}
+}
+
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
 function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;showQuiz();}if(extraMemes.length>=4)return;const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
-function resetEncounter(){clearExtraMemes();encounterIndex=0;encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
+function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=0;encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if(!activeQuestion||G.state!=='playing')clearExtraMemes();
  for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*(2.4+Math.floor(i/2)*1.6)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz+1.2+Math.floor(i/2)*.8;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.x=im.width/im.height*2.45/1.8;}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
- if(encounterZ===null){encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%5];photoDog.material.needsUpdate=true;}
+ if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%5];photoDog.material.needsUpdate=true;}
  const side=encounterIndex%2===0?-1:1;
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
@@ -1510,6 +1536,7 @@ function updatePhotoDog(dt,t){
  }
  const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(img.width/img.height*2.45/1.8,1,1);
  photoDog.quaternion.copy(camera.quaternion);
+ if(mainMemeFlipped)photoDog.visible=false;
 }
 function frame(timestamp) {
   timer.update(timestamp);
@@ -1529,6 +1556,7 @@ function frame(timestamp) {
   updateMultiplayer(t);
   updateCamera(dt, t);
   updatePhotoDog(dt,t);
+  updateCoinFlip(dt);
   updateHud();
   // Real world-space surfaces and recycled scenery replace screen-space strip scrolling.
   roadFlow.style.display='none';
