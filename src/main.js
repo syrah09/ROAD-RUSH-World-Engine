@@ -885,6 +885,18 @@ function resetGame() {
   spawnAhead();
 }
 
+
+const progressKey='roadRush.learning.v1';
+let progressStore={subjects:{},history:[],days:{},seconds:0},progressError=false,progressSubject=null,progressClock=0;
+try{const saved=JSON.parse(localStorage.getItem(progressKey)||'null');if(saved&&saved.subjects&&Array.isArray(saved.history)&&saved.days)progressStore=saved;}catch(e){progressError=true;}
+function progressDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function progressSave(){try{localStorage.setItem(progressKey,JSON.stringify(progressStore));progressError=false;}catch(e){progressError=true;}progressRender();}
+function progressRecord(correct,q,index){const name=progressSubject||learningLabel();const p=progressStore.subjects[name]??={attempts:0,correct:0,sessions:0,seconds:0};p.attempts++;p.correct+=Number(correct);progressStore.days[progressDay()]=true;progressStore.history.push({at:new Date().toISOString(),subject:name,question:q.prompt,selected:q.choices?.[index]??String(index),correct});progressStore.history=progressStore.history.slice(-1000);progressSave();}
+function progressTick(){const now=Date.now();if(progressSubject&&progressClock&&document.visibilityState==='visible'&&G.state==='playing'){const seconds=Math.min(15,Math.max(0,(now-progressClock)/1000));progressStore.seconds+=seconds;progressStore.subjects[progressSubject].seconds+=seconds;progressStore.days[progressDay()]=true;}progressClock=now;if(progressSubject)progressSave();}
+function progressRender(){const el=document.getElementById('progress-data');if(!el)return;el.replaceChildren();const line=t=>{const p=document.createElement('p');p.textContent=t;el.append(p);};const values=Object.values(progressStore.subjects),attempts=values.reduce((a,p)=>a+p.attempts,0),correct=values.reduce((a,p)=>a+p.correct,0);line(attempts+' attempts · '+(attempts?Math.round(correct/attempts*100):0)+'% accuracy · '+Math.floor(progressStore.seconds/60)+' min played');let streak=0,d=new Date();if(!progressStore.days[progressDay()])d.setDate(d.getDate()-1);for(let i=0;i<3660;i++){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!progressStore.days[k])break;streak++;d.setDate(d.getDate()-1);}line('Daily streak: '+streak+' · Active days: '+Object.keys(progressStore.days).length);for(const [name,p] of Object.entries(progressStore.subjects)){line(name+' · '+p.correct+'/'+p.attempts+' correct · '+p.sessions+' sessions');const bar=document.createElement('progress');bar.max=100;bar.value=p.attempts?100*p.correct/p.attempts:0;bar.setAttribute('aria-label',name+' accuracy');el.append(bar);}line('Recent attempts');for(const e of progressStore.history.slice(-5).reverse())line((e.correct?'✓ ':'✗ ')+e.subject+' · '+e.question+' — '+e.selected);line(progressError?'Storage unavailable — export to preserve records.':'Saved in this browser.');}
+function progressStart(){progressSubject=learningLabel();const p=progressStore.subjects[progressSubject]??={attempts:0,correct:0,sessions:0,seconds:0};p.sessions++;progressClock=Date.now();progressStore.days[progressDay()]=true;progressSave();}
+setInterval(progressTick,10000);window.addEventListener('pagehide',progressTick);document.addEventListener('visibilitychange',()=>{progressClock=Date.now();});document.getElementById('progress-export')?.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(progressStore,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='road-rush-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});progressRender();
+
 function startGame() {
   if(!canStartLearning())return;
   resetLearning();
@@ -892,6 +904,7 @@ function startGame() {
   ensureAudio();
   resetGame();
   G.state = 'playing';
+  progressStart();
   roadMusic.resume();
   ui.menu.classList.add('hidden');
   ui.over.classList.add('hidden');
@@ -980,6 +993,7 @@ function answerQuiz(index){
   const button=ui.quizChoices.children[index];
   if(!button||button.disabled)return;
   const result=activeScenario?{correct:index===activeQuestion.answer}:evaluateAnswer(activeQuestion,index);
+  progressRecord(result.correct,activeQuestion,index);
   if(result.correct){
     road.answered++;road.correct++;G.quizCorrect++;G.coins+=5;
     road.trust=Math.min(100,road.trust+12);refreshRoute();gateOpen=true;gateMat.color.setHex(0x40e68b);closeLiveQuiz();
@@ -993,6 +1007,7 @@ window.addEventListener('keydown',e=>{
 });
  
 function gameOver() {
+  progressTick();progressSubject=null;
   closeLiveQuiz();
   roadMusic.pause();
   playMemeGameOver();
