@@ -1,4 +1,4 @@
-import { setupLearning, canStartLearning, resetLearning, learningQuestion, learningLabel } from './learning.js';
+import { setupLearning, canStartLearning, resetLearning, learningQuestion, learningLabel, signIllustration } from './learning.js';
 import * as THREE from 'three';
 import { createRoadRushMusic } from './music.js';
 import { createMultiplayer } from './multiplayer.js';
@@ -940,6 +940,7 @@ function showQuiz(){
   gateZ=G.pz-Math.max(45,G.speed*7);gateOpen=false;quizGate.position.set(0,0,gateZ);quizGate.visible=true;gateBar.position.y=1.2;gateMat.color.setHex(0xffb52c);
   ui.quizTopic.textContent = learningLabel().toUpperCase()+' CHALLENGE';
   ui.quizQuestion.textContent = activeQuestion.prompt;
+  if(activeQuestion.signLetter){const visual=signIllustration(activeQuestion.signLetter);if(visual)ui.quizQuestion.append(visual);}
   ui.quizFeedback.textContent = '';
   ui.quizNext.classList.add('hidden');
   ui.quizChoices.replaceChildren();
