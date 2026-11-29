@@ -74,10 +74,10 @@ function weighted(weights) {
 // Renderer, scene, camera, lights
 // =====================================================================
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const SKY = 0x9fd8ff;
@@ -118,6 +118,12 @@ function drawRoadFlow(distance) {
  }
  flowCtx.globalAlpha=1;
 }
+const landscapePhotos = new Map();
+function preloadLandscape(file) {
+ if (landscapePhotos.has(file)) return landscapePhotos.get(file);
+ const photo = new Image(); photo.decoding = 'async'; photo.src = './assets/backgrounds/' + file;
+ landscapePhotos.set(file, photo); return photo;
+}
 let landscapeIndex = -1;
 function updateLandscape(score) {
  const i = Math.floor(score / 250) % landscapes.length;
@@ -130,9 +136,12 @@ function updateLandscape(score) {
  backdrop.style.backgroundColor = '#' + color.toString(16).padStart(6,'0');
  backdrop.style.backgroundImage = 'url("./assets/backgrounds/' + file + '")';
  flowPhoto=null;
- const photo=new Image();
- photo.onload=()=>{if(landscapeIndex===i) flowPhoto=photo;};
- photo.src='./assets/backgrounds/'+file;
+ const photo=preloadLandscape(file);
+ if(photo.complete && photo.naturalWidth) flowPhoto=photo;
+ else photo.addEventListener('load',()=>{if(landscapeIndex===i) flowPhoto=photo;},{once:true});
+ const next=landscapes[(i+1)%landscapes.length][1];
+ if ('requestIdleCallback' in window) window.requestIdleCallback(()=>preloadLandscape(next),{timeout:3000});
+ else setTimeout(()=>preloadLandscape(next),1200);
  scene.fog.color.setHex(color);
  backdrop.setAttribute('aria-label',name);
 }
@@ -145,7 +154,7 @@ camera.position.set(0, 4.3, 7.8);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.7));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.3);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 30, bottom: -30, near: 1, far: 90 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
@@ -1496,7 +1505,9 @@ function updateHud() {
 }
 
 const graphics = document.getElementById('graphics-quality');
-graphics.addEventListener('change',()=>{const high=graphics.value==='high';renderer.setPixelRatio(high?Math.min(devicePixelRatio,2):1);renderer.shadowMap.enabled=high;renderer.setSize(innerWidth,innerHeight);});
+function applyGraphicsQuality(){const high=graphics.value==='high';renderer.setPixelRatio(high?Math.min(devicePixelRatio,1.5):1);renderer.shadowMap.enabled=high;renderer.setSize(innerWidth,innerHeight);}
+graphics.addEventListener('change',applyGraphicsQuality);
+applyGraphicsQuality();
 const timer = new THREE.Timer();
 // Roadside photo encounters replace physical obstacles.
 const encounterFiles=['dog-meme.jpg','meme.jpeg','meme1.jpeg','meme3.jpeg','meme4.jpeg'];
