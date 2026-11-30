@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {QUIZ_MS,FREE_RUN_TARGET,FREE_CHASE_MS,chaseProgress,dialogueStage,hugotLine} from '../src/chase.js';
+assert.equal(QUIZ_MS,20000);assert.equal(FREE_RUN_TARGET,10);assert.equal(FREE_CHASE_MS,7000);
+assert.equal(chaseProgress(0,20000,20000),0);assert.equal(chaseProgress(10000,20000,20000),.5);assert.equal(chaseProgress(22000,20000,20000),1);
+assert.equal(dialogueStage(.49),0);assert.equal(dialogueStage(.5),1);assert.equal(dialogueStage(.9),2);
+for(let i=0;i<11;i++)for(let stage=1;stage<=2;stage++)assert.ok(hugotLine(stage,i).length);
+const js=readFileSync('src/main.js','utf8'),html=readFileSync('index.html','utf8');
+assert.ok(js.includes('activeQuestion || isFreeRun()'));assert.ok(js.includes('G.quizCorrect>=FREE_RUN_TARGET'));
+assert.ok(js.includes('performance.now()+QUIZ_MS'));assert.ok(html.includes('z-index:100'));
+for(const id of ['meme-bubble','meme-sound','challenge-hud','quiz-overlay','music-toggle'])assert.equal(html.split('id="'+id+'"').length-1,1);
+console.log('Chase logic and integration smoke checks passed');

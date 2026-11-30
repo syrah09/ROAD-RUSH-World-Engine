@@ -16,7 +16,7 @@
   <meta name="twitter:description" content="Free browser-based road safety runner with practice quizzes and multiplayer rooms." />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"ROAD RUSH","url":"https://lto-road-rush.vercel.app/","description":"Free browser-based educational road safety runner game with three difficulty levels, unofficial LTO-themed practice questions, and two-player online rooms.","genre":["Educational","Endless runner"],"gamePlatform":"Web browser","applicationCategory":"Game","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"}}</script>
   <meta name="theme-color" content="#9fd8ff" />
-  <title>ROAD RUSH — Run. Learn. Level Up.</title>
+  <title>ROADRUSH</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23ffc61a' stroke='%23d18a00' stroke-width='8'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -165,6 +165,17 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
 </style><style>#progress-data{text-align:left;max-height:220px;overflow:auto;padding:8px;touch-action:pan-y}#progress-data p{margin:6px 0}#progress-data progress{width:100%;accent-color:#ffcf54}#progress-export{padding:8px;border:0;border-radius:8px;background:#ffcf54;color:#182820;cursor:pointer}</style><style>
 .launch .music-controls{position:static;display:flex;justify-content:center;flex-wrap:wrap;width:fit-content;max-width:100%;margin:12px auto 0;box-sizing:border-box}
 @media(max-width:600px){.launch .music-controls{padding:6px 8px;gap:8px}.launch .music-controls input{width:80px;touch-action:pan-x}.launch .music-controls label{font-size:11px}.launch .music-controls button{font-size:12px;min-height:36px}#menu{padding-bottom:max(18px,env(safe-area-inset-bottom))}#quiz-overlay:not(.hidden){top:65px;width:calc(100% - 20px);max-width:420px}#quiz-overlay .quiz-choice{flex:1 1 42%;min-width:0;overflow-wrap:anywhere}}
+</style><style>
+#quiz-overlay:not(.hidden){z-index:100;top:max(65px,calc(env(safe-area-inset-top) + 54px));max-height:calc(70vh - 65px);max-height:calc(70dvh - 65px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#quiz-overlay .quiz-panel{box-sizing:border-box;max-width:100%;background:#171b20f7}
+#quiz-overlay .quiz-choice{min-height:36px;overflow-wrap:anywhere}
+body.quiz-active #trust-panel,body.quiz-active #road-hud,body.quiz-active #mission-hud,body.quiz-active #challenge-hud{visibility:hidden}
+#challenge-hud{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;padding:6px 12px;border-radius:10px;background:#182820e8;color:#ffcf54;font-size:12px;white-space:nowrap;pointer-events:none}
+#meme-bubble{position:fixed;z-index:40;bottom:max(125px,22vh);left:50%;transform:translateX(-50%);max-width:min(300px,85vw);width:max-content;padding:9px 14px;border-radius:13px;background:#fff4d6;color:#30261b;font-size:14px;font-weight:700;text-align:center;box-shadow:0 3px 12px #0008;pointer-events:none}
+#meme-bubble::after{content:'';position:absolute;top:100%;left:50%;border:8px solid transparent;border-top-color:#fff4d6;transform:translateX(-50%)}
+#challenge-hud[hidden],#meme-bubble[hidden]{display:none!important}
+@media(max-width:600px){#quiz-overlay:not(.hidden){width:calc(100% - 16px);max-width:420px}#quiz-overlay .quiz-choice{font-size:12px}#meme-bubble{font-size:12px;bottom:max(105px,20vh)}}
+@media(max-height:450px){#quiz-overlay:not(.hidden){top:44px;max-height:60dvh}#meme-bubble{bottom:48px}}
 </style></head>
 <body>
   <canvas id="game"></canvas>
@@ -190,7 +201,7 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
       <label><input type="radio" name="difficulty" value="intermediate" /> Intermediate</label>
       <label><input type="radio" name="difficulty" value="pro" /> Pro</label>
     </div><button class="btn" id="play-btn">Start adventure</button>
-<details id="progress-panel"><summary>My learning progress</summary><div id="progress-data" aria-live="polite"></div><button type="button" id="progress-export">Export progress</button></details><details><summary>Settings &amp; controls</summary><label>Graphics <select id="graphics-quality"><option value="high">High</option><option value="low" selected>Performance</option></select></label><p>Move: A/D or arrows · Jump: Space · Roll: S · Flip: F · Answers: 1–4</p><small>Road safety questions are unofficial practice.</small></details>
+<details id="progress-panel"><summary>My learning progress</summary><div id="progress-data" aria-live="polite"></div><button type="button" id="progress-export">Export progress</button></details><details><summary>Settings &amp; controls</summary><label>Graphics <select id="graphics-quality"><option value="high">High</option><option value="low" selected>Performance</option></select></label><label><input type="checkbox" id="meme-sound" checked> Meme voices and effects</label><p>Move: A/D or arrows · Jump: Space · Roll: S · Flip: F · Answers: 1–4</p><small>Road safety questions are unofficial practice.</small></details>
   <div class="music-controls" aria-label="Original game soundtrack controls">
     <button id="music-toggle" type="button" aria-pressed="true">🎵 Music on</button>
     <label for="music-volume">Volume</label>
@@ -220,6 +231,7 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
 
 
 
+  <div id="challenge-hud" hidden></div><div id="meme-bubble" hidden></div>
   <div id="loading">Loading…</div>
 
   <script type="module" src="./src/main.js"></script>

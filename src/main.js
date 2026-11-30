@@ -2,6 +2,7 @@ import { setupLearning, canStartLearning, resetLearning, learningQuestion, learn
 import * as THREE from 'three';
 import { createRoadRushMusic } from './music.js';
 import { createMultiplayer } from './multiplayer.js';
+import { QUIZ_MS, FREE_CHASE_MS, FREE_RUN_TARGET, chaseProgress, dialogueStage, hugotLine } from './chase.js';
 const roadMusic = createRoadRushMusic();
 
 import { chooseQuestion, evaluateAnswer } from './quiz/questions.js';
@@ -119,6 +120,8 @@ function drawRoadFlow(distance) {
  flowCtx.globalAlpha=1;
 }
 const landscapePhotos = new Map();
+const lightScenery=['sunset-fields.jpg','rural-village.jpg','night-alley.jpg','mountain-barangay.jpg'];
+function sceneryFile(i){return document.getElementById('graphics-quality')?.value==='high'?landscapes[i][1]:lightScenery[i];}
 function preloadLandscape(file) {
  if (landscapePhotos.has(file)) return landscapePhotos.get(file);
  const photo = new Image(); photo.decoding = 'async'; photo.src = './assets/backgrounds/' + file;
@@ -129,17 +132,16 @@ function updateLandscape(score) {
  const i = Math.floor(score / 250) % landscapes.length;
  if(i === landscapeIndex) return;
  landscapeIndex = i;
- const [name,file,color] = landscapes[i];
+ const [name,,color] = landscapes[i];const file=sceneryFile(i);
  document.getElementById('chapter-hud').textContent = name;
  if (typeof terrainRoad !== 'undefined') terrainRoad.color.setHex([0x77736c,0x927251,0x343b43,0x99958b][i]);
  sun.intensity = i === 2 ? 0.65 : 2.3;
  backdrop.style.backgroundColor = '#' + color.toString(16).padStart(6,'0');
- backdrop.style.backgroundImage = 'url("./assets/backgrounds/' + file + '")';
  flowPhoto=null;
  const photo=preloadLandscape(file);
- if(photo.complete && photo.naturalWidth) flowPhoto=photo;
- else photo.addEventListener('load',()=>{if(landscapeIndex===i) flowPhoto=photo;},{once:true});
- const next=landscapes[(i+1)%landscapes.length][1];
+ const apply=()=>{if(landscapeIndex===i&&sceneryFile(i)===file&&photo.naturalWidth){flowPhoto=photo;backdrop.style.backgroundImage='url("./assets/backgrounds/'+file+'")';}};
+ if(photo.complete)apply();else photo.addEventListener('load',apply,{once:true});
+ const next=sceneryFile((i+1)%landscapes.length);
  if ('requestIdleCallback' in window) window.requestIdleCallback(()=>preloadLandscape(next),{timeout:3000});
  else setTimeout(()=>preloadLandscape(next),1200);
  scene.fog.color.setHex(color);
@@ -729,7 +731,7 @@ let actx = null;
 function ensureAudio() {
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state === 'suspended') actx.resume().catch(()=>{});
   } catch {
     actx = null;
   }
@@ -751,9 +753,9 @@ function beep(freq, dur = 0.08, type = 'square', vol = 0.04, slide = 1) {
 
 // Original short meme-inspired sound effects, synthesized without downloads.
 function memeCue(kind){
- ensureAudio();if(!actx)return;
+ if(!memeSound.checked)return;ensureAudio();if(!actx||actx.state!=='running')return;
  const now=actx.currentTime;
- const patterns={encounter:[[180,0,.18,2.8,'triangle'],[480,.12,.14,.55,'square']],wrong:[[150,0,.25,.45,'sawtooth'],[95,.16,.22,.65,'triangle']],correct:[[440,0,.12,1.4,'sine'],[660,.10,.16,1.5,'triangle']],flip:[[240,0,.3,3,'triangle'],[90,.23,.25,.5,'sawtooth']]};
+ const patterns={encounter:[[180,0,.18,2.8,'triangle'],[480,.12,.14,.55,'square']],wrong:[[150,0,.25,.45,'sawtooth'],[95,.16,.22,.65,'triangle']],correct:[[440,0,.12,1.4,'sine'],[660,.10,.16,1.5,'triangle']],flip:[[240,0,.3,3,'triangle'],[90,.23,.25,.5,'sawtooth']],tease:[[330,0,.18,1.8,'triangle'],[560,.18,.24,.6,'sine']],catch:[[120,0,.25,3,'sawtooth'],[420,.23,.18,.4,'square'],[95,.4,.23,.6,'triangle']]};
  for(const [hz,delay,duration,slide,type] of patterns[kind]||[]){const t=now+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*slide,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+duration+.01);}
 }
 // Original cartoon-style game-over sting; no third-party meme audio samples.
@@ -939,16 +941,21 @@ for(const x of [-LANE_W*1.45,LANE_W*1.45]){const p=new THREE.Mesh(new THREE.BoxG
 const gateBar=new THREE.Mesh(new THREE.BoxGeometry(LANE_W*2.9,.42,.3),gateMat);gateBar.position.y=1.2;quizGate.add(gateBar);
 const gateSign=document.createElement('canvas');gateSign.width=1024;gateSign.height=128;const gc=gateSign.getContext('2d');gc.fillStyle='#17242a';gc.fillRect(0,0,1024,128);gc.fillStyle='#ffdc69';gc.font='bold 56px sans-serif';gc.textAlign='center';gc.fillText('ANSWER TO PASS',512,84);
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(LANE_W*2.9,.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gateSign),side:THREE.DoubleSide}));sign.position.y=3.2;quizGate.add(sign);scene.add(quizGate);quizGate.visible=false;
-const powerHud=document.createElement('div');powerHud.style.cssText='position:fixed;left:12px;top:120px;z-index:20;color:white;background:#17242acc;padding:8px 12px;border-radius:12px;pointer-events:none';document.body.append(powerHud);
+const powerHud=document.getElementById('challenge-hud');
+const memeBubble=document.getElementById('meme-bubble');
+const memeSound=document.getElementById('meme-sound');
+function hideMemeDialogue(){memeBubble.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
+function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;bubbleUntil=performance.now()+3800;if(!memeSound.checked)return;try{memeCue(stage===2?'catch':'tease');if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){if(activeVoice)window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='fil-PH';u.rate=1.05;u.pitch=.85+(encounterIndex%5)*.17;u.volume=.72;const voice=window.speechSynthesis.getVoices().find(v=>/^(fil|tl)(-|$)/i.test(v.lang));if(voice)u.voice=voice;activeVoice=u;u.onend=u.onerror=()=>{if(activeVoice===u)activeVoice=null;};window.speechSynthesis.speak(u);}}catch{ /* Dialogue text remains available. */ }}
 let activeQuestion = null;
 let quizDeadline = 0;
-const FREE_RUN_TARGET=10;
+let lastDialogueStage=0, bubbleUntil=0, activeVoice=null;
 let freeRun=false,freeChaseUntil=0;
 function isFreeRun(){return freeRun;}
-function unlockFreeRun(){freeRun=true;freeChaseUntil=performance.now()+7000;memeCue('correct');}
+function unlockFreeRun(){freeRun=true;freeChaseUntil=performance.now()+FREE_CHASE_MS;lastDialogueStage=0;memeCue('correct');}
 function closeLiveQuiz(){
   activeQuestion = null;
   quizDeadline = 0;
+  document.body.classList.remove('quiz-active');hideMemeDialogue();
   ui.quizOverlay.classList.add('hidden');
 }
 function showQuiz(){
@@ -958,7 +965,7 @@ function showQuiz(){
   activeQuestion = custom || (activeScenario ? scenarios[scenarioIndex++ % scenarios.length] : chooseQuestion(G.lastQuestionId, Math.random, selectedLevel));
   G.lastQuestionId = activeQuestion.id;
   G.quizCount++;
-  quizDeadline = performance.now()+20000;
+  quizDeadline = performance.now()+QUIZ_MS;lastDialogueStage=0;wrongCount=0;
   gateZ=G.pz-Math.max(45,G.speed*22);gateOpen=false;quizGate.position.set(0,0,gateZ);quizGate.visible=true;gateBar.position.y=1.2;gateMat.color.setHex(0xffb52c);
   ui.quizTopic.textContent = learningLabel().toUpperCase()+' CHALLENGE';
   ui.quizQuestion.textContent = activeQuestion.prompt;
@@ -974,7 +981,7 @@ function showQuiz(){
     button.addEventListener('click',()=>answerQuiz(index));
     ui.quizChoices.append(button);
   });
-  ui.quizOverlay.classList.remove('hidden');
+  ui.quizOverlay.classList.remove('hidden');document.body.classList.add('quiz-active');
   updateLiveQuiz();
 }
 function updateLiveQuiz(){
@@ -983,11 +990,13 @@ function updateLiveQuiz(){
     if(gateOpen)gateBar.position.y=Math.min(3.7,gateBar.position.y+.12);
     if(G.pz<gateZ-5){quizGate.visible=false;gateZ=null;}
   }
-  powerHud.textContent=isFreeRun()?'FREE RUN · No more quizzes':'Challenge '+G.quizCorrect+'/'+FREE_RUN_TARGET;
+  const hudText=isFreeRun()?'FREE RUN · No more quizzes':'Challenge '+G.quizCorrect+'/'+FREE_RUN_TARGET;
+  powerHud.hidden=G.state!=='playing'||!!activeQuestion;if(powerHud.textContent!==hudText)powerHud.textContent=hudText;
+  if(!memeBubble.hidden&&(performance.now()>=bubbleUntil||G.state!=='playing'))hideMemeDialogue();
   if(!activeQuestion)return;
   if(G.state!=='playing'){closeLiveQuiz();return;}
   const remaining=Math.max(0,Math.ceil((quizDeadline-performance.now())/1000));
-  ui.quizProgress.textContent=remaining+'s remaining';
+  const timeText=remaining+'s remaining · '+G.quizCorrect+'/'+FREE_RUN_TARGET+' correct';if(ui.quizProgress.textContent!==timeText)ui.quizProgress.textContent=timeText;
   if(!remaining){
     if(shield>0){shield--;gateOpen=true;gateMat.color.setHex(0x42d9ff);closeLiveQuiz();return;}
     road.answered++;road.trust=Math.max(0,road.trust-18);refreshRoute();road.crashes++;gameOver();quizGate.visible=false;
@@ -1494,7 +1503,7 @@ function updateHud() {
 
   const hud = document.getElementById('road-hud');
   const status = roadStatus();
-  document.getElementById('mission-hud').textContent = missionText();
+  const mission=document.getElementById('mission-hud'),missionValue=missionText();if(mission.textContent!==missionValue)mission.textContent=missionValue;
   document.getElementById('trust-meter').value = road.trust;
   if (hud && hud.textContent !== status) hud.textContent = status;
   if (G.score !== lastScore) ui.score.textContent = (lastScore = G.score);
@@ -1503,12 +1512,17 @@ function updateHud() {
 
 const graphics = document.getElementById('graphics-quality');
 function applyGraphicsQuality(){const high=graphics.value==='high';renderer.setPixelRatio(high?Math.min(devicePixelRatio,1.5):1);renderer.shadowMap.enabled=high;renderer.setSize(innerWidth,innerHeight);}
-graphics.addEventListener('change',applyGraphicsQuality);
+graphics.addEventListener('change',()=>{applyGraphicsQuality();landscapeIndex=-1;});
 applyGraphicsQuality();
 const timer = new THREE.Timer();
 // Roadside photo encounters replace physical obstacles.
 const encounterFiles=['dog-meme.jpg','meme5.jpeg','meme.jpeg','meme6.jpeg','meme1.jpeg','meme7.jpeg','meme3.jpeg','meme8.jpg','meme4.jpeg','meme9.jpeg','meme10.jpeg'];
-const encounterTextures=encounterFiles.map(f=>{const t=new THREE.TextureLoader().load('./assets/'+f);t.colorSpace=THREE.SRGBColorSpace;return t;});
+const placeholder=document.createElement('canvas');placeholder.width=128;placeholder.height=128;
+const placeholderCtx=placeholder.getContext('2d');if(placeholderCtx){placeholderCtx.fillStyle='#302c24';placeholderCtx.fillRect(0,0,128,128);placeholderCtx.font='bold 70px sans-serif';placeholderCtx.textAlign='center';placeholderCtx.textBaseline='middle';placeholderCtx.fillStyle='#ffcf54';placeholderCtx.fillText('!',64,64);}
+const encounterTextures=encounterFiles.map(()=>{const t=new THREE.CanvasTexture(placeholder);t.colorSpace=THREE.SRGBColorSpace;return t;});
+const memeLoads=new Set();
+function loadMeme(i){if(memeLoads.has(i)||!encounterFiles[i])return;memeLoads.add(i);const image=new Image();image.decoding='async';image.onload=()=>{try{const ratio=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));const ctx=c.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,c.width,c.height);encounterTextures[i].image=c;encounterTextures[i].needsUpdate=true;}catch{ /* keep placeholder */ }};image.onerror=()=>{ /* keep placeholder; avoid repeated failed requests */ };image.src='./assets/'+encounterFiles[i];}
+loadMeme(0);
 const photoDog=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.45),new THREE.MeshBasicMaterial({map:encounterTextures[0],side:THREE.DoubleSide}));
 scene.add(photoDog);photoDog.visible=false;
 let encounterIndex=0, encounterZ=null, encounterPhase='waiting', wrongCount=0;
@@ -1529,38 +1543,39 @@ function activateCoinFlip(){
  let count=0;
  if(capacity&&!mainMemeFlipped&&photoDog.visible&&encounterPhase==='chasing'){launchMeme(photoDog);mainMemeFlipped=true;photoDog.visible=false;count++;}
  while(count<capacity&&extraMemes.length){const m=extraMemes.pop();launchMeme(m);scene.remove(m);m.material.dispose();count++;}
- if(count){coinPowerSpent+=count===5?300:count===3?200:count===2?100:count===4?250:50;flash(.15);beep(660,.2,'triangle',.07,.5);}
+ if(count){memeCue('flip');coinPowerSpent+=count===5?300:count===3?200:count===2?100:count===4?250:50;flash(.15);beep(660,.2,'triangle',.07,.5);}
 }
 function updateCoinFlip(dt){
  const energy=Math.max(0,G.coins-coinPowerSpent);
  flipButton.hidden=G.state!=='playing';
  flipButton.disabled=energy<50||(!activeQuestion&&!isFreeRun());
- flipButton.textContent='⚡ FLIP [F] · '+energy+' power';
+ const flipText='⚡ FLIP [F] · '+energy+' power';if(flipButton.textContent!==flipText)flipButton.textContent=flipText;
  for(let i=flippedMemes.length-1;i>=0;i--){const f=flippedMemes[i];f.age+=dt;f.mesh.position.x+=f.side*dt*9;f.mesh.position.z+=dt*10;f.mesh.position.y+=dt*(7-12*f.age);f.mesh.rotateZ(dt*9);if(f.age>1){scene.remove(f.mesh);f.mesh.material.dispose();flippedMemes.splice(i,1);}}
 }
 
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
-function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+7000;else showQuiz();}if(extraMemes.length>=4)return;const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
-function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
+function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();}if(extraMemes.length>=4)return;loadMeme((encounterIndex+extraMemes.length+1)%encounterTextures.length);const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
+function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;lastDialogueStage=0;hideMemeDialogue();loadMeme(encounterIndex);photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if((!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil))||G.state!=='playing')clearExtraMemes();
  for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*((camera.aspect<1?1.15:2.1)+Math.floor(i/2)*.55)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz-1.8-Math.floor(i/2)*1.4;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.set(Math.min(1.25,im.width/im.height*2.45/1.8)*.82,.82,1);}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
- if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%encounterTextures.length];photoDog.material.needsUpdate=true;}
+ if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;lastDialogueStage=0;loadMeme(encounterIndex);loadMeme((encounterIndex+1)%encounterFiles.length);photoDog.material.map=encounterTextures[encounterIndex%encounterTextures.length];photoDog.material.needsUpdate=true;}
  const side=encounterIndex%2===0?-1:1;
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
  photoDog.position.set(side*(camera.aspect<1?2.1:3.5),1.225,encounterZ);
- if(G.pz<=encounterZ){encounterPhase='chasing';photoDog.position.set(G.px+side*1.5,1.225,G.pz-3);memeCue('encounter');if(isFreeRun())freeChaseUntil=performance.now()+7000;else showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
+ if(G.pz<=encounterZ){encounterPhase='chasing';photoDog.position.set(G.px+side*1.5,1.225,G.pz-3);memeCue('encounter');if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
  }else if(!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil)){
  photoDog.visible=false;encounterIndex++;encounterZ=null;return;
  }else{
- const progress=Math.max(0,Math.min(1,1-Math.max(0,(isFreeRun()?freeChaseUntil:quizDeadline)-performance.now())/(isFreeRun()?7000:20000)));
+ const progress=chaseProgress(performance.now(),isFreeRun()?freeChaseUntil:quizDeadline,isFreeRun()?FREE_CHASE_MS:QUIZ_MS);
+ const stage=dialogueStage(progress);if(!mainMemeFlipped&&stage>lastDialogueStage){lastDialogueStage=stage;speakMeme(stage);}
  const tx=G.px+side*Math.max(.95,(camera.aspect<1?1.55:2.4)-wrongCount*.12-progress*.4)+Math.sin(t*7)*.12;
- const tz=G.pz-3.2+progress*2.1+Math.min(.5,wrongCount*.15);
+ const tz=G.pz-3.2+progress*3.0+Math.min(.3,wrongCount*.1);
  photoDog.position.x+=(tx-photoDog.position.x)*Math.min(1,dt*4);
- photoDog.position.z+=(tz-photoDog.position.z)*Math.min(1,dt*5);
+ photoDog.position.z=tz;
  photoDog.position.y=1.225+Math.abs(Math.sin(t*11))*0.22;
  }
  const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(Math.min(1.4,img.width/img.height*2.45/1.8)*(camera.aspect<1?.78:1),camera.aspect<1?.78:1,1);
