@@ -16,7 +16,7 @@ const CONFIG = {
   // Drop a rigged/animated GLB (e.g. from Meshy or Tripo) at this path to replace
   // the built-in runner. Clips whose names contain "run"/"walk", "jump" and
   // "roll"/"slide" are picked up automatically. Set to '' to always use the built-in runner.
-  playerModel: 'assets/player.glb',
+  playerModel: '',
   playerModelHeight: 1.8,        // model is auto-scaled to this height (metres)
   playerModelRotationY: Math.PI, // most generated models face +Z; the runner runs toward -Z
 
@@ -915,7 +915,7 @@ setInterval(progressTick,10000);window.addEventListener('pagehide',progressTick)
 
 function startGame() {
   if(!canStartLearning())return;
-  if(learningLabel()==='Multiplayer'&&!multiplayer.connected){roomStatus.textContent='Create or join a room and wait for 2/2 players before starting.';return;}
+  if(learningLabel()==='Multiplayer'&&!multiplayer.connected){if(roomStatus)roomStatus.textContent='Create or join a room and wait for 2/2 players before starting. Choose Road safety to play solo.';return;}
   resetLearning();
   selectedLevel = document.querySelector('input[name="difficulty"]:checked')?.value || selectedLevel;
   ensureAudio();
@@ -941,22 +941,9 @@ const sign=new THREE.Mesh(new THREE.PlaneGeometry(LANE_W*2.9,.7),new THREE.MeshB
 const powerHud=document.createElement('div');powerHud.style.cssText='position:fixed;left:12px;top:120px;z-index:20;color:white;background:#17242acc;padding:8px 12px;border-radius:12px;pointer-events:none';document.body.append(powerHud);
 let activeQuestion = null;
 let quizDeadline = 0;
-const memeVideo = document.createElement('video');
-memeVideo.src = './assets/quiz-meme.mp4';
-memeVideo.loop = true;
-memeVideo.muted = false;
-memeVideo.volume = 0.85;
-let memeActive = false;
-memeVideo.playsInline = true;
-memeVideo.preload = 'metadata';
-memeVideo.style.cssText = 'width:100%;max-height:48px;object-fit:contain;border-radius:8px';
-ui.quizQuestion.before(memeVideo);
-memeVideo.addEventListener('click',()=>{memeVideo.muted=false;roadMusic.pause();memeVideo.play().catch(()=>roadMusic.resume());});
 function closeLiveQuiz(){
   activeQuestion = null;
   quizDeadline = 0;
-  memeVideo.pause();
-  if(memeActive){memeActive=false;if(G.state==='playing')roadMusic.resume();}
   ui.quizOverlay.classList.add('hidden');
 }
 function showQuiz(){
@@ -983,10 +970,6 @@ function showQuiz(){
     ui.quizChoices.append(button);
   });
   ui.quizOverlay.classList.remove('hidden');
-  memeVideo.currentTime=0;
-  memeActive=true;
-  roadMusic.pause();
-  memeVideo.play().catch(()=>{ui.quizFeedback.textContent='Tap video to enable sound';roadMusic.resume();});
   updateLiveQuiz();
 }
 function updateLiveQuiz(){
