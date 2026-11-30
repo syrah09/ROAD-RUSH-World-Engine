@@ -1539,26 +1539,26 @@ function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){en
 function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if(!activeQuestion||G.state!=='playing')clearExtraMemes();
- for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*(2.4+Math.floor(i/2)*1.6)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz+1.2+Math.floor(i/2)*.8;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.x=im.width/im.height*2.45/1.8;}
+ for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*((camera.aspect<1?1.15:2.1)+Math.floor(i/2)*.55)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz-1.8-Math.floor(i/2)*1.4;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.set(Math.min(1.25,im.width/im.height*2.45/1.8)*.82,.82,1);}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
  if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%encounterTextures.length];photoDog.material.needsUpdate=true;}
  const side=encounterIndex%2===0?-1:1;
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
- photoDog.position.set(side*4.5,1.225,encounterZ);
- if(G.pz<=encounterZ){encounterPhase='chasing';memeCue('encounter');showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
+ photoDog.position.set(side*(camera.aspect<1?2.1:3.5),1.225,encounterZ);
+ if(G.pz<=encounterZ){encounterPhase='chasing';photoDog.position.set(G.px+side*1.5,1.225,G.pz-3);memeCue('encounter');showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
  }else if(!activeQuestion){
  photoDog.visible=false;encounterIndex++;encounterZ=null;return;
  }else{
- const progress=1-Math.max(0,quizDeadline-performance.now())/10000;
- const tx=G.px+side*Math.max(1.1,2.5-wrongCount*0.35-progress*0.5);
- const tz=G.pz+Math.max(0.5,3.5-progress*2-wrongCount*0.5);
+ const progress=Math.max(0,Math.min(1,1-Math.max(0,quizDeadline-performance.now())/10000));
+ const tx=G.px+side*Math.max(.95,(camera.aspect<1?1.55:2.4)-wrongCount*.12-progress*.4)+Math.sin(t*7)*.12;
+ const tz=G.pz-3.2+progress*2.1+Math.min(.5,wrongCount*.15);
  photoDog.position.x+=(tx-photoDog.position.x)*Math.min(1,dt*4);
  photoDog.position.z+=(tz-photoDog.position.z)*Math.min(1,dt*5);
  photoDog.position.y=1.225+Math.abs(Math.sin(t*11))*0.22;
  }
- const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(img.width/img.height*2.45/1.8,1,1);
+ const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(Math.min(1.4,img.width/img.height*2.45/1.8)*(camera.aspect<1?.78:1),camera.aspect<1?.78:1,1);
  photoDog.quaternion.copy(camera.quaternion);
  if(mainMemeFlipped)photoDog.visible=false;
 }
