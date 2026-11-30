@@ -1,3 +1,248 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>ROADRUSH — Temporarily unavailable</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#101716;color:#e7eeeb;font:16px system-ui,sans-serif;padding:24px}main{width:min(100%,420px);padding:32px;border:1px solid #ffffff19;border-radius:18px;background:#18211f}small{color:#ffcf54;font-weight:700;letter-spacing:.12em}h1{font-size:clamp(28px,6vw,38px);line-height:1.1;margin:16px 0}p{color:#b4c2bd;line-height:1.6}footer{color:#82918b;font-size:12px;margin-top:28px}</style></head><body><main id="maintenance-screen"><small>ROADRUSH / MAINTENANCE</small><h1>503 — Temporarily unavailable</h1><p>The game is temporarily offline for maintenance. Please check back later.</p><footer>ROADRUSH World Engine</footer></main></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Play ROAD RUSH, a free Philippine road-safety runner game with Beginner, Intermediate and Pro practice quizzes, motorcycle chases and two-player online rooms. Unofficial LTO-themed educational game." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://syrah09.github.io/ROAD-RUSH-World-Engine/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ROAD RUSH" />
+  <meta property="og:title" content="ROAD RUSH — Free Road Safety Runner Game" />
+  <meta property="og:description" content="Race, dodge hazards, and learn Philippine road safety through three quiz difficulties. Play solo or join a friend with a room code." />
+  <meta property="og:url" content="https://syrah09.github.io/ROAD-RUSH-World-Engine/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ROAD RUSH — Road Safety Game" />
+  <meta name="twitter:description" content="Free browser-based road safety runner with practice quizzes and multiplayer rooms." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"ROAD RUSH","url":"https://syrah09.github.io/ROAD-RUSH-World-Engine/","description":"Free browser-based educational road safety runner game with three difficulty levels, unofficial LTO-themed practice questions, and two-player online rooms.","genre":["Educational","Endless runner"],"gamePlatform":"Web browser","applicationCategory":"Game","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"}}</script>
+  <meta name="theme-color" content="#9fd8ff" />
+  <title>ROADRUSH</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23ffc61a' stroke='%23d18a00' stroke-width='8'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #9fd8ff; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff; user-select: none; -webkit-user-select: none;
+      touch-action: none; -webkit-touch-callout: none;
+    }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .hud {
+      position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 2;
+    }
+    .pill {
+      background: rgba(10, 20, 40, .55); backdrop-filter: blur(6px);
+      border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: 20px;
+      letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.35);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .coin-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff6b0, #ffc21a 55%, #d18a00);
+      box-shadow: 0 0 0 2px rgba(0,0,0,.15);
+    }
+    .right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    #best-hud { font-size: 13px; padding: 5px 12px; opacity: .85; }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 24px;
+      background: linear-gradient(180deg, rgba(20,30,70,.35), rgba(10,15,40,.75));
+    }
+    .hidden { display: none !important; }
+    .title {
+      font-size: clamp(40px, 9vw, 84px); font-weight: 900; line-height: .95; font-style: italic;
+      color: #ffd23f; text-shadow: 0 5px 0 #e2541b, 0 10px 20px rgba(0,0,0,.4);
+      transform: rotate(-4deg);
+    }
+    .subtitle { font-size: 15px; opacity: .9; max-width: 420px; line-height: 1.5; }
+    .keys { display: grid; grid-template-columns: auto auto; gap: 6px 16px; font-size: 14px; text-align: left; opacity: .95; }
+    .keys b { color: #ffd23f; }
+    .btn {
+      margin-top: 8px; background: #36d26b; color: #fff; border: none; border-radius: 16px;
+      font-size: 22px; font-weight: 900; padding: 14px 40px; cursor: pointer;
+      box-shadow: 0 6px 0 #1f8f44; text-transform: uppercase; letter-spacing: 1px;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 50% { transform: scale(1.06); } }
+    .stat { font-size: 22px; font-weight: 800; }
+    .stat span { color: #ffd23f; }
+    .new-best { color: #ffd23f; font-weight: 900; font-size: 18px; animation: pulse 1s infinite; }
+
+    #flash { position: fixed; inset: 0; background: #ff2a2a; opacity: 0; pointer-events: none; z-index: 2; transition: opacity .25s; }
+    #loading { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .7; z-index: 4; }
+    .quiz-panel { width:min(540px,100%); background:#0d2239; border:2px solid #38bdf8; border-radius:20px; padding:24px; box-shadow:0 24px 70px #0008; text-align:left; }
+    .quiz-panel h2 { color:#7dd3fc; margin:8px 0 18px; font-size:clamp(20px,4vw,28px); }
+    .quiz-panel .topic { color:#9bdcfb; font-size:12px; letter-spacing:.13em; text-transform:uppercase; }
+    .quiz-choices { display:grid; gap:10px; }
+    .quiz-choice { width:100%; background:#173d5c; border:1px solid #397ca2; color:white; padding:14px; border-radius:12px; font:inherit; text-align:left; cursor:pointer; }
+    .quiz-choice:hover,.quiz-choice:focus-visible { background:#205779; outline:2px solid #7dd3fc; }
+    .quiz-choice:disabled { opacity:.72; cursor:default; }
+    .quiz-feedback { min-height:3em; line-height:1.5; margin-top:14px; }
+    #quiz-next { margin-top:12px; width:100%; }
+    #quiz-progress { font-size:13px; color:#c1e8ff; }
+    .room-panel {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;max-width:520px;}
+    .room-panel button {border:0;background:#38bdf8;color:#082237;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;}
+    .room-panel input {width:100px;background:#fff;color:#102338;border:0;border-radius:10px;padding:10px;text-transform:uppercase;font-weight:800;letter-spacing:1px;}
+    #room-status {font-size:12px;min-height:18px;color:#e8f7ff;}
+    .difficulty-picker {display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;}
+    .difficulty-picker label {background:#163c59;border:2px solid #397ca2;padding:10px 12px;border-radius:12px;font-weight:800;cursor:pointer;}
+    .difficulty-picker label:has(input:checked){border-color:#ffd23f;background:#275c79;}
+    .difficulty-picker input {accent-color:#ffd23f;}
+    .music-controls { position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:12px;z-index:5;display:flex;align-items:center;gap:8px;background:rgba(10,20,40,.78);padding:8px 12px;border-radius:18px;backdrop-filter:blur(8px); }
+    .music-controls button { background:#38bdf8;color:#071b30;border:0;border-radius:10px;padding:8px 10px;font-weight:800;cursor:pointer; }
+    .music-controls input { width:75px;accent-color:#38bdf8; }
+    .music-controls label {font-size:12px;}
+
+  #road-hud {position:fixed;top:72px;left:12px;z-index:2;background:#102338e8;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;pointer-events:none;}
+   
+html,body{background:#182820;color:#f5ebd9}
+.overlay{background:linear-gradient(180deg,#18282066,#182820ed);overflow:auto;touch-action:pan-y}
+.title{font-style:normal;transform:none;color:#d5a65a;text-shadow:0 3px 24px #0009;letter-spacing:.09em}
+.btn{background:#d5a65a;color:#182820;box-shadow:none;animation:none;border-radius:12px}
+.pill,#road-hud,.music-controls{background:#182820c9;color:#f5ebd9;border:1px solid #f5ebd933;backdrop-filter:blur(8px)}
+#road-hud{top:auto;bottom:18px;left:12px;max-width:45vw}
+#chapter-hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2;background:#182820c9;padding:8px 14px;border-radius:20px;font-size:12px;pointer-events:none}
+#trust-panel{position:fixed;top:62px;left:12px;z-index:2;background:#182820c9;padding:8px;border-radius:10px;font-size:11px;pointer-events:none}
+#trust-meter{display:block;width:100px;accent-color:#b6d37a}
+#mission-hud{position:fixed;bottom:70px;right:12px;max-width:42vw;background:#182820c9;padding:8px;border-radius:10px;font-size:11px;z-index:2;pointer-events:none}
+.quiz-panel,.quiz-choice,.difficulty-picker label{background:#25382d;border-color:#a17b57;color:#f5ebd9}
+.quiz-panel h2,.quiz-panel .topic,#quiz-progress{color:#d5a65a}
+.difficulty-picker label:has(input:checked){background:#46543b;border-color:#d5a65a}
+.room-panel button,.music-controls button{background:#d5a65a;color:#182820}
+#graphics-quality{background:#25382d;color:#f5ebd9;padding:6px;border:1px solid #a17b57;border-radius:6px}
+@media(max-height:650px){.overlay{justify-content:flex-start;gap:8px;padding:12px}.title{font-size:clamp(30px,7vw,60px)}}
+@media(max-width:500px){#chapter-hud{top:48px;font-size:10px}#road-hud{font-size:10px;bottom:12px}.music-controls{padding:5px;gap:4px}.music-controls input{width:45px}#mission-hud{bottom:58px}}
+ 
+#road-hud,#mission-hud,#trust-panel,#chapter-hud{font-family:system-ui,sans-serif;font-weight:500;letter-spacing:0;box-shadow:none}
+.title{letter-spacing:.04em;line-height:1}
+.subtitle{font-weight:400;max-width:32rem}
+.room-panel{gap:6px}
+#quiz-overlay{position:fixed;inset:75px 12px auto auto;width:min(340px,43vw);height:auto;padding:0;background:none;pointer-events:none;overflow:visible;display:block;z-index:20}
+#quiz-overlay .quiz-panel{width:100%;padding:12px;background:#171b20ed;border:1px solid #ffc94e;border-radius:14px;pointer-events:auto;box-shadow:0 4px 18px #0006}
+#quiz-overlay h2{font-size:16px;margin:5px 0 8px;color:white}
+#quiz-overlay .quiz-choices{gap:4px}
+#quiz-overlay .quiz-choice{font-size:13px;padding:7px;background:#30343a;border-color:#555}
+#quiz-overlay .quiz-feedback{min-height:0;margin:4px 0 0;font-size:12px}
+#quiz-progress{color:#ffc94e;font-weight:bold}
+@media(max-width:600px){#quiz-overlay{top:65px;width:min(250px,48vw)}#quiz-overlay .quiz-panel{padding:7px}#quiz-overlay h2{font-size:13px}#quiz-overlay .quiz-choice{font-size:11px;padding:5px}#quiz-overlay video{max-height:65px!important}}
+</style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+<style>
+#quiz-overlay:not(.hidden){inset:65px auto auto 50%;transform:translateX(-50%);width:min(680px,72vw)}
+#quiz-overlay .quiz-choices{display:flex;flex-wrap:wrap;gap:6px}
+#quiz-overlay .quiz-choice{flex:1 1 120px;width:auto;text-align:center}
+#quiz-overlay .quiz-panel{padding:9px;text-align:center}
+#quiz-overlay video{max-height:48px!important}
+</style><style>
+#menu{background:linear-gradient(90deg,#101c1af2,#101c1a99);padding:18px;justify-content:safe center}
+.launch{width:min(620px,100%);text-align:left;background:#101c1ae8;border:1px solid #ffffff24;border-radius:24px;padding:clamp(16px,3vw,32px);margin:auto;touch-action:pan-y}
+.launch h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.05em;color:#ffcf54;line-height:1.05}.eyebrow{font-size:11px;letter-spacing:.2em;color:#b5c7bf}.launch-sub{color:#b5c7bf;margin:8px 0 20px}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mode-grid button{background:#20312c;border:1px solid #ffffff24;border-radius:12px;padding:13px;color:#fff;text-align:left;cursor:pointer}.mode-grid button[aria-pressed=true]{border-color:#ffcf54;background:#35432f}.mode-grid strong,.mode-grid small{display:block}.mode-grid small{color:#b5c7bf;margin-top:4px;font-size:12px}
+.launch .btn{width:100%;font-size:16px;background:#ffcf54;padding:13px}.launch .difficulty-picker{margin-top:14px}.launch .difficulty-picker label{font-size:12px;padding:7px}.launch details{margin-top:12px;font-size:12px;color:#b5c7bf}.launch details p{margin:8px 0}.launch section{margin-top:12px;font-size:13px}.launch input[type=file]{display:block;max-width:100%;margin:8px 0}.launch [hidden]{display:none!important}
+body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body:has(#menu:not(.hidden)) #trust-panel,body:has(#menu:not(.hidden)) #road-hud,body:has(#menu:not(.hidden)) #mission-hud{visibility:hidden}
+</style><style>
+#menu{background:linear-gradient(180deg,#101c1a33,#101c1ab0);padding:12px}
+.launch{width:min(760px,100%);text-align:center;background:#101c1ac9;backdrop-filter:blur(12px)}
+.slot-shell{display:flex;align-items:center;gap:6px}.slot-arrow{flex:none;width:34px;height:44px;border:1px solid #ffffff33;border-radius:12px;background:#20312c;color:#ffcf54;font-size:30px;cursor:pointer}
+#mode-wheel{display:block;position:relative;flex:1;min-width:0;height:172px;overflow:hidden;perspective:700px;touch-action:pan-y}
+#mode-wheel button{position:absolute;left:50%;top:50%;width:42%;height:145px;text-align:center;transform:translate(-50%,-50%) translateX(calc(var(--slot,0)*83%)) scale(.74) rotateY(calc(var(--slot,0)*-14deg));opacity:.45;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s,background .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#mode-wheel button[aria-pressed=true]{transform:translate(-50%,-50%) scale(1);opacity:1;z-index:3;box-shadow:0 0 24px #ffcf542b}
+#mode-wheel button[data-far=true]{opacity:0;pointer-events:none}
+.slot-icon{font-size:30px;color:#ffcf54;line-height:1.2}#slot-dots{display:flex;justify-content:center;gap:9px;margin:10px 0}#slot-dots button{width:9px;height:9px;border:0;border-radius:50%;background:#68776f;cursor:pointer}#slot-dots button[aria-current=true]{background:#ffcf54;box-shadow:0 0 8px #ffcf54}
+@media(max-width:480px){#mode-wheel button{width:54%;padding:6px}#mode-wheel button small{font-size:10px}.slot-arrow{width:26px}}
+@media(prefers-reduced-motion:reduce){#mode-wheel button{transition:none}}
+</style><style>#progress-data{text-align:left;max-height:220px;overflow:auto;padding:8px;touch-action:pan-y}#progress-data p{margin:6px 0}#progress-data progress{width:100%;accent-color:#ffcf54}#progress-export{padding:8px;border:0;border-radius:8px;background:#ffcf54;color:#182820;cursor:pointer}</style><style>
+.launch .music-controls{position:static;display:flex;justify-content:center;flex-wrap:wrap;width:fit-content;max-width:100%;margin:12px auto 0;box-sizing:border-box}
+@media(max-width:600px){.launch .music-controls{padding:6px 8px;gap:8px}.launch .music-controls input{width:80px;touch-action:pan-x}.launch .music-controls label{font-size:11px}.launch .music-controls button{font-size:12px;min-height:36px}#menu{padding-bottom:max(18px,env(safe-area-inset-bottom))}#quiz-overlay:not(.hidden){top:65px;width:calc(100% - 20px);max-width:420px}#quiz-overlay .quiz-choice{flex:1 1 42%;min-width:0;overflow-wrap:anywhere}}
+</style><style>
+#quiz-overlay:not(.hidden){z-index:100;top:max(65px,calc(env(safe-area-inset-top) + 54px));max-height:calc(70vh - 65px);max-height:calc(70dvh - 65px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#quiz-overlay .quiz-panel{box-sizing:border-box;max-width:100%;background:#171b20f7}
+#quiz-overlay .quiz-choice{min-height:36px;overflow-wrap:anywhere}
+body.quiz-active #trust-panel,body.quiz-active #road-hud,body.quiz-active #mission-hud,body.quiz-active #challenge-hud{visibility:hidden}
+#challenge-hud{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;padding:6px 12px;border-radius:10px;background:#182820e8;color:#ffcf54;font-size:12px;white-space:nowrap;pointer-events:none}
+#meme-bubble{position:fixed;z-index:40;bottom:max(125px,22vh);left:50%;transform:translateX(-50%);max-width:min(300px,85vw);width:max-content;padding:9px 14px;border-radius:13px;background:#fff4d6;color:#30261b;font-size:14px;font-weight:700;text-align:center;box-shadow:0 3px 12px #0008;pointer-events:none}
+#meme-bubble::after{content:'';position:absolute;top:100%;left:50%;border:8px solid transparent;border-top-color:#fff4d6;transform:translateX(-50%)}
+#challenge-hud[hidden],#meme-bubble[hidden]{display:none!important}
+@media(max-width:600px){#quiz-overlay:not(.hidden){width:calc(100% - 16px);max-width:420px}#quiz-overlay .quiz-choice{font-size:12px}#meme-bubble{font-size:12px;bottom:max(105px,20vh)}}
+@media(max-height:450px){#quiz-overlay:not(.hidden){top:44px;max-height:60dvh}#meme-bubble{bottom:48px}}
+</style><style>#quiz-dialogue{font-size:12px;color:#ffcf54;margin:4px 0;line-height:1.3}#quiz-dialogue[hidden]{display:none!important}body.quiz-active #meme-bubble{visibility:hidden}</style><style>
+#boss-hud{position:fixed;top:max(94px,calc(env(safe-area-inset-top) + 80px));left:50%;transform:translateX(-50%);width:min(300px,70vw);z-index:18;background:#101820e8;border:1px solid #ffcf5480;border-radius:12px;padding:8px;color:#fff;text-align:center;font-size:12px;pointer-events:none}
+#boss-hud progress{display:block;width:100%;height:9px;accent-color:#65d497;margin:4px 0}
+#boss-health-group progress{accent-color:#ff705c}#boss-warning{color:#ffcf54;font-weight:bold;min-height:16px}
+#boss-hud[hidden],#boss-health-group[hidden]{display:none!important}
+body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #trust-panel,body:has(#boss-hud:not([hidden])) #mission-hud{visibility:hidden}
+</style><style>.profile-link{display:inline-block;margin:12px auto 0;color:#b5c7bf;font-size:12px;text-decoration:none}.profile-link:hover,.profile-link:focus-visible{color:#ffcf54;text-decoration:underline}</style></head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="pill" id="score-hud">0</div>
+    <div class="right">
+      <div class="pill"><div class="coin-dot"></div><span id="coins-hud">0</span></div>
+      <div class="pill" id="best-hud">BEST 0</div>
+    </div>
+  </div>
+
+  <div id="chapter-hud">01 · The Countryside</div><div id="trust-panel">PUBLIC TRUST <progress id="trust-meter" max="100" value="70"></progress></div><div id="mission-hud"></div><div id="road-hud" aria-label="Road intelligence and trust"></div>
+  <div id="flash"></div>
+
+  <div class="overlay" id="menu"><main class="launch">
+<div class="eyebrow">WORLD ENGINE</div><h1>ROAD RUSH</h1><p class="launch-sub">Run. Learn. Level up.</p>
+<div class="slot-shell"><button type="button" class="slot-arrow" id="slot-prev" aria-label="Previous category">‹</button><div class="mode-grid" id="mode-wheel" role="group" aria-label="Choose category"><button type="button" data-mode="custom" aria-pressed="false"><strong>My lessons</strong><small>Upload your reviewer</small></button><button type="button" data-mode="languages" aria-pressed="false"><strong>Languages</strong><small>Vocabulary practice</small></button><button type="button" data-mode="sign" aria-pressed="false"><strong>Sign language</strong><small>ASL fingerspelling · visual practice</small></button><button type="button" data-mode="math" aria-pressed="false"><strong>Mathematics</strong><small>Numbers and logic</small></button><button type="button" data-mode="coding" aria-pressed="false"><strong>Coding</strong><small>Programming concepts</small></button><button type="button" data-mode="road" aria-pressed="true"><strong>Road safety</strong><small>Traffic rules</small></button><button type="button" data-mode="online" aria-pressed="false"><strong>Multiplayer</strong><small>Play with a friend</small></button></div><button type="button" class="slot-arrow" id="slot-next" aria-label="Next category">›</button></div><div id="slot-dots" aria-label="Category selection"></div>
+<section id="lesson-panel" hidden><label for="lesson-file">Upload notes (TXT, MD, JSON)</label><input id="lesson-file" type="file" accept=".txt,.md,.json"><p id="lesson-status" aria-live="polite">Your file stays in this browser.</p></section>
+<section id="online-panel" hidden><div class="room-panel"><button id="create-room" type="button">Create room</button><input id="room-code" maxlength="6" placeholder="CODE" aria-label="Room code" /><button id="join-room" type="button">Join room</button><button id="leave-room" type="button">Leave</button></div><p id="room-status" aria-live="polite">Solo mode</p></section>
+<div class="difficulty-picker" role="group" aria-label="Select difficulty">
+      <label><input type="radio" name="difficulty" value="beginner" checked /> Beginner</label>
+      <label><input type="radio" name="difficulty" value="intermediate" /> Intermediate</label>
+      <label><input type="radio" name="difficulty" value="pro" /> Pro</label>
+    </div><button class="btn" id="play-btn">Start adventure</button>
+<details id="progress-panel"><summary>My learning progress</summary><div id="progress-data" aria-live="polite"></div><button type="button" id="progress-export">Export progress</button></details><details><summary>Settings &amp; controls</summary><label>Graphics <select id="graphics-quality"><option value="high">High</option><option value="low" selected>Performance</option></select></label><label><input type="checkbox" id="meme-sound" checked> Meme sounds</label><label><input type="checkbox" id="vibration-setting" checked> Dynamic vibration &amp; chase screen shake</label><small>Physical vibration requires a supported device. Screen shake is used otherwise, unless reduced motion is enabled.</small><label>Optional custom meme audio <input id="meme-file" type="file" accept="audio/*,video/mp4"></label><details id="audio-credits"><summary>Audio credits &amp; copyright</summary><p>“Maiipit ka ngani” — recording supplied from TikTok. Source account: <a href="https://www.tiktok.com/@zildjan_677" target="_blank" rel="noopener noreferrer">@zildjan_677</a> (as shown in the original video watermark). Copyright belongs to the respective rights holder(s). Attribution does not imply permission or a copyright-free license. Original game soundtrack and synthesized effects are separate from this recording.</p><p>For custom recordings, use only audio you own or have permission to use.</p></details><p>Move: A/D or arrows · Jump: Space · Roll: S · Flip: F · Answers: 1–4</p><small>Road safety questions are unofficial practice.</small></details>
+  <div class="music-controls" aria-label="Original game soundtrack controls">
+    <button id="music-toggle" type="button" aria-pressed="true">🎵 Music on</button>
+    <label for="music-volume">Volume</label>
+    <input id="music-volume" type="range" min="0" max="100" value="46" aria-label="Music volume" />
+  </div>
+<a class="profile-link" href="https://github.com/syrah09" target="_blank" rel="noopener noreferrer">GitHub · @syrah09</a>
+</main></div>
+<div class="overlay hidden" id="over">
+    <div class="title" style="font-size: clamp(34px, 7vw, 64px)">Journey report</div>
+    <div id="new-best" class="new-best hidden">NEW BEST!</div>
+    <div class="stat" id="road-final"></div>
+    <div class="stat">Score <span id="final-score">0</span></div>
+    <div class="stat">Coins <span id="final-coins">0</span></div>
+    <div class="stat" style="font-size:16px">Best <span id="final-best">0</span></div>
+    <button class="btn" id="again-btn">Play again</button>
+  </div>
+
+  <div class="overlay hidden" id="quiz-overlay" role="region" aria-labelledby="quiz-question">
+    <section class="quiz-panel">
+      <div class="topic" id="quiz-topic">Road safety checkpoint</div>
+      <p id="quiz-progress"></p><p id="quiz-dialogue" hidden aria-live="polite"></p>
+      <h2 id="quiz-question"></h2>
+      <div class="quiz-choices" id="quiz-choices"></div>
+      <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
+      <button class="btn hidden" id="quiz-next" type="button">Continue</button>
+    </section>
+  </div>
+
+
+
+  <div id="boss-hud" hidden><div id="player-health-text"></div><progress id="player-health" max="100" value="100"></progress><div id="boss-health-group" hidden><div id="boss-health-text"></div><progress id="boss-health" max="100" value="100"></progress></div><div id="boss-warning" aria-live="polite"></div></div><div id="challenge-hud" hidden></div><div id="meme-bubble" hidden></div>
+  <div id="loading">Loading…</div>
+
+  <script type="module" src="./src/main.js"></script>
+<script>
+(()=>{const wheel=document.getElementById('mode-wheel'),cards=[...wheel.querySelectorAll('[data-mode]')],dots=document.getElementById('slot-dots');let index=cards.findIndex(c=>c.getAttribute('aria-pressed')==='true'),start=null;const symbols=['▤','文','✋','∑','〈/〉','↗','◎'];const indicators=cards.map((c,i)=>{const icon=document.createElement('span');icon.className='slot-icon';icon.textContent=symbols[i];icon.setAttribute('aria-hidden','true');c.prepend(icon);const d=document.createElement('button');d.type='button';d.setAttribute('aria-label',c.querySelector('strong').textContent);d.addEventListener('click',()=>select(i));dots.append(d);return d;});function layout(){cards.forEach((c,i)=>{let delta=(i-index+cards.length)%cards.length;if(delta>cards.length/2)delta-=cards.length;c.style.setProperty('--slot',delta);c.dataset.far=String(Math.abs(delta)>1);c.tabIndex=delta===0?0:-1;indicators[i].setAttribute('aria-current',String(delta===0));});}function select(i){cards[(i+cards.length)%cards.length].click();}cards.forEach((c,i)=>c.addEventListener('click',()=>{index=i;layout();}));document.getElementById('slot-prev').addEventListener('click',()=>select(index-1));document.getElementById('slot-next').addEventListener('click',()=>select(index+1));wheel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();select(index+(e.key==='ArrowRight'?1:-1));cards[index].focus();}});wheel.addEventListener('touchstart',e=>{start=e.changedTouches[0].clientX;},{passive:true});wheel.addEventListener('touchend',e=>{if(start===null)return;const dx=e.changedTouches[0].clientX-start;start=null;if(Math.abs(dx)>35)select(index+(dx<0?1:-1));},{passive:true});layout();})();
+</script></body>
+</html>
