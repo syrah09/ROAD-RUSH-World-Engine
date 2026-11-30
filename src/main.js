@@ -958,7 +958,7 @@ vibrationSetting.addEventListener('change',()=>{haptics.setEnabled(vibrationSett
 document.addEventListener('visibilitychange',()=>{haptics.setSuspended(document.hidden);});
 window.addEventListener('pagehide',()=>haptics.reset());
 function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
-const recordedMeme=new Audio('./assets/meme-cue.mp3');recordedMeme.preload='auto';recordedMeme.volume=.85;
+const recordedMeme=new Audio('./assets/assets_meme-cue.mp3');recordedMeme.preload='auto';recordedMeme.volume=.85;
 memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
 let customMemeURL='';
 document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);stopMemeAudio();memeBuffer=null;recordedMeme.src=customMemeURL;prepareMemeAudio();});
