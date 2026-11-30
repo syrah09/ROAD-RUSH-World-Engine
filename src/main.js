@@ -1510,7 +1510,7 @@ graphics.addEventListener('change',applyGraphicsQuality);
 applyGraphicsQuality();
 const timer = new THREE.Timer();
 // Roadside photo encounters replace physical obstacles.
-const encounterFiles=['dog-meme.jpg','meme.jpeg','meme1.jpeg','meme3.jpeg','meme4.jpeg'];
+const encounterFiles=['dog-meme.jpg','meme5.jpeg','meme.jpeg','meme6.jpeg','meme1.jpeg','meme7.jpeg','meme3.jpeg','meme8.jpg','meme4.jpeg','meme9.jpeg','meme10.jpeg'];
 const encounterTextures=encounterFiles.map(f=>{const t=new THREE.TextureLoader().load('./assets/'+f);t.colorSpace=THREE.SRGBColorSpace;return t;});
 const photoDog=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.45),new THREE.MeshBasicMaterial({map:encounterTextures[0],side:THREE.DoubleSide}));
 scene.add(photoDog);photoDog.visible=false;
@@ -1544,7 +1544,7 @@ function updateCoinFlip(dt){
 
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
 function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;showQuiz();}if(extraMemes.length>=4)return;const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
-function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=0;encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
+function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if(!activeQuestion||G.state!=='playing')clearExtraMemes();
  for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*(2.4+Math.floor(i/2)*1.6)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz+1.2+Math.floor(i/2)*.8;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.x=im.width/im.height*2.45/1.8;}
