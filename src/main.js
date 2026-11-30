@@ -1550,7 +1550,7 @@ function updatePhotoDog(dt,t){
  for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*(2.4+Math.floor(i/2)*1.6)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz+1.2+Math.floor(i/2)*.8;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.x=im.width/im.height*2.45/1.8;}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
- if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%5];photoDog.material.needsUpdate=true;}
+ if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;photoDog.material.map=encounterTextures[encounterIndex%encounterTextures.length];photoDog.material.needsUpdate=true;}
  const side=encounterIndex%2===0?-1:1;
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
