@@ -182,7 +182,7 @@ body.quiz-active #trust-panel,body.quiz-active #road-hud,body.quiz-active #missi
 #boss-health-group progress{accent-color:#ff705c}#boss-warning{color:#ffcf54;font-weight:bold;min-height:16px}
 #boss-hud[hidden],#boss-health-group[hidden]{display:none!important}
 body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #trust-panel,body:has(#boss-hud:not([hidden])) #mission-hud{visibility:hidden}
-</style><style>.developer-note{margin:0 auto 16px;padding:8px 16px;width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid #ffcf5440;border-radius:12px;background:#ffcf540b;overflow-wrap:anywhere}.developer-note span{display:block;color:#b5c7bf;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.developer-note strong{display:block;color:#ffcf54;font-size:14px;margin-top:4px}</style></head>
+</style></head>
 <body>
   <canvas id="game"></canvas>
 
@@ -198,7 +198,7 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
   <div id="flash"></div>
 
   <div class="overlay" id="menu"><main class="launch">
-<div class="eyebrow">WORLD ENGINE</div><h1>ROAD RUSH</h1><p class="launch-sub">Run. Learn. Level up.</p><aside class="developer-note" aria-label="Note from the game developer"><span>From the game developer</span><strong>Hi Darlyn! Hi Jessa-May! Hi Manangg Cath! Hi Sir!</strong></aside>
+<div class="eyebrow">WORLD ENGINE</div><h1>ROAD RUSH</h1><p class="launch-sub">Run. Learn. Level up.</p>
 <div class="slot-shell"><button type="button" class="slot-arrow" id="slot-prev" aria-label="Previous category">‹</button><div class="mode-grid" id="mode-wheel" role="group" aria-label="Choose category"><button type="button" data-mode="custom" aria-pressed="false"><strong>My lessons</strong><small>Upload your reviewer</small></button><button type="button" data-mode="languages" aria-pressed="false"><strong>Languages</strong><small>Vocabulary practice</small></button><button type="button" data-mode="sign" aria-pressed="false"><strong>Sign language</strong><small>ASL fingerspelling · visual practice</small></button><button type="button" data-mode="math" aria-pressed="false"><strong>Mathematics</strong><small>Numbers and logic</small></button><button type="button" data-mode="coding" aria-pressed="false"><strong>Coding</strong><small>Programming concepts</small></button><button type="button" data-mode="road" aria-pressed="true"><strong>Road safety</strong><small>Traffic rules</small></button><button type="button" data-mode="online" aria-pressed="false"><strong>Multiplayer</strong><small>Play with a friend</small></button></div><button type="button" class="slot-arrow" id="slot-next" aria-label="Next category">›</button></div><div id="slot-dots" aria-label="Category selection"></div>
 <section id="lesson-panel" hidden><label for="lesson-file">Upload notes (TXT, MD, JSON)</label><input id="lesson-file" type="file" accept=".txt,.md,.json"><p id="lesson-status" aria-live="polite">Your file stays in this browser.</p></section>
 <section id="online-panel" hidden><div class="room-panel"><button id="create-room" type="button">Create room</button><input id="room-code" maxlength="6" placeholder="CODE" aria-label="Room code" /><button id="join-room" type="button">Join room</button><button id="leave-room" type="button">Leave</button></div><p id="room-status" aria-live="polite">Solo mode</p></section>
