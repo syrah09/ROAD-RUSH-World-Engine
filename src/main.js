@@ -958,8 +958,8 @@ function showQuiz(){
   activeQuestion = custom || (activeScenario ? scenarios[scenarioIndex++ % scenarios.length] : chooseQuestion(G.lastQuestionId, Math.random, selectedLevel));
   G.lastQuestionId = activeQuestion.id;
   G.quizCount++;
-  quizDeadline = performance.now()+10000;
-  gateZ=G.pz-Math.max(45,G.speed*7);gateOpen=false;quizGate.position.set(0,0,gateZ);quizGate.visible=true;gateBar.position.y=1.2;gateMat.color.setHex(0xffb52c);
+  quizDeadline = performance.now()+20000;
+  gateZ=G.pz-Math.max(45,G.speed*22);gateOpen=false;quizGate.position.set(0,0,gateZ);quizGate.visible=true;gateBar.position.y=1.2;gateMat.color.setHex(0xffb52c);
   ui.quizTopic.textContent = learningLabel().toUpperCase()+' CHALLENGE';
   ui.quizQuestion.textContent = activeQuestion.prompt;
   if(activeQuestion.signLetter){const visual=signIllustration(activeQuestion.signLetter);if(visual)ui.quizQuestion.append(visual);}
@@ -983,12 +983,12 @@ function updateLiveQuiz(){
     if(gateOpen)gateBar.position.y=Math.min(3.7,gateBar.position.y+.12);
     if(G.pz<gateZ-5){quizGate.visible=false;gateZ=null;}
   }
-  powerHud.textContent=isFreeRun()?'FREE RUN · No more quizzes':'Challenge '+G.quizCorrect+'/'+FREE_RUN_TARGET+' · Shield: '+shield+' · Meme blast: '+blast;
+  powerHud.textContent=isFreeRun()?'FREE RUN · No more quizzes':'Challenge '+G.quizCorrect+'/'+FREE_RUN_TARGET;
   if(!activeQuestion)return;
   if(G.state!=='playing'){closeLiveQuiz();return;}
   const remaining=Math.max(0,Math.ceil((quizDeadline-performance.now())/1000));
   ui.quizProgress.textContent=remaining+'s remaining';
-  if(!remaining||(gateZ!==null&&G.pz<=gateZ+1)){
+  if(!remaining){
     if(shield>0){shield--;gateOpen=true;gateMat.color.setHex(0x42d9ff);closeLiveQuiz();return;}
     road.answered++;road.trust=Math.max(0,road.trust-18);refreshRoute();road.crashes++;gameOver();quizGate.visible=false;
   }
@@ -1556,7 +1556,7 @@ function updatePhotoDog(dt,t){
  }else if(!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil)){
  photoDog.visible=false;encounterIndex++;encounterZ=null;return;
  }else{
- const progress=Math.max(0,Math.min(1,1-Math.max(0,(isFreeRun()?freeChaseUntil:quizDeadline)-performance.now())/(isFreeRun()?7000:10000)));
+ const progress=Math.max(0,Math.min(1,1-Math.max(0,(isFreeRun()?freeChaseUntil:quizDeadline)-performance.now())/(isFreeRun()?7000:20000)));
  const tx=G.px+side*Math.max(.95,(camera.aspect<1?1.55:2.4)-wrongCount*.12-progress*.4)+Math.sin(t*7)*.12;
  const tz=G.pz-3.2+progress*2.1+Math.min(.5,wrongCount*.15);
  photoDog.position.x+=(tx-photoDog.position.x)*Math.min(1,dt*4);
