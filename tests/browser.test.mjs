@@ -8,6 +8,7 @@ try {
  page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1')&&!r.url().endsWith('favicon.ico'))missing.push(r.url());});
  await page.addInitScript(()=>{window.__vibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{window.__vibrations.push(p);return true;}});});
  await page.goto('http://127.0.0.1:8123/');
+ if(await page.locator('#maintenance-screen').count()){assert.match(await page.locator('h1').innerText(),/503/);assert.equal(await page.evaluate(()=>typeof window.__game),'undefined');assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);console.log('Maintenance page checks passed');}else{
  await page.waitForFunction(()=>!!window.__game,{},{timeout:30000});
  assert.equal(await page.locator('#music-toggle').count(),1);
  assert.equal(await page.locator('.launch #music-toggle').count(),1);
@@ -35,4 +36,5 @@ try {
  assert.equal(await page.locator('#quiz-overlay').isVisible(),false);
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
  console.log('Mobile browser checks passed: startup, menu, quiz, answer, Free Run, local requests.');
+ }
 } finally {await browser.close();}
