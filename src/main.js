@@ -869,6 +869,7 @@ const coins = [];
 ui.best.textContent = `BEST ${G.best}`;
 
 function resetGame() {
+  freeRun=false;freeChaseUntil=0;
   resetEncounter();
   shield=0;blast=0;gateZ=null;gateOpen=false;quizGate.visible=false;
   for(const h of roadHazards)scene.remove(h.mesh);
@@ -941,13 +942,17 @@ const sign=new THREE.Mesh(new THREE.PlaneGeometry(LANE_W*2.9,.7),new THREE.MeshB
 const powerHud=document.createElement('div');powerHud.style.cssText='position:fixed;left:12px;top:120px;z-index:20;color:white;background:#17242acc;padding:8px 12px;border-radius:12px;pointer-events:none';document.body.append(powerHud);
 let activeQuestion = null;
 let quizDeadline = 0;
+const FREE_RUN_TARGET=10;
+let freeRun=false,freeChaseUntil=0;
+function isFreeRun(){return freeRun;}
+function unlockFreeRun(){freeRun=true;freeChaseUntil=performance.now()+7000;memeCue('correct');}
 function closeLiveQuiz(){
   activeQuestion = null;
   quizDeadline = 0;
   ui.quizOverlay.classList.add('hidden');
 }
 function showQuiz(){
-  if(G.state !== 'playing' || activeQuestion) return;
+  if(G.state !== 'playing' || activeQuestion || isFreeRun()) return;
   const custom=learningQuestion();
   activeScenario = !!custom || G.quizCount % 2 === 0;
   activeQuestion = custom || (activeScenario ? scenarios[scenarioIndex++ % scenarios.length] : chooseQuestion(G.lastQuestionId, Math.random, selectedLevel));
@@ -978,7 +983,7 @@ function updateLiveQuiz(){
     if(gateOpen)gateBar.position.y=Math.min(3.7,gateBar.position.y+.12);
     if(G.pz<gateZ-5){quizGate.visible=false;gateZ=null;}
   }
-  powerHud.textContent='Shield: '+shield+' · Meme blast: '+blast;
+  powerHud.textContent=isFreeRun()?'FREE RUN · No more quizzes':'Challenge '+G.quizCorrect+'/'+FREE_RUN_TARGET+' · Shield: '+shield+' · Meme blast: '+blast;
   if(!activeQuestion)return;
   if(G.state!=='playing'){closeLiveQuiz();return;}
   const remaining=Math.max(0,Math.ceil((quizDeadline-performance.now())/1000));
@@ -997,7 +1002,7 @@ function answerQuiz(index){
   if(result.correct){
     memeCue('correct');
     road.answered++;road.correct++;G.quizCorrect++;G.coins+=5;
-    road.trust=Math.min(100,road.trust+12);refreshRoute();gateOpen=true;gateMat.color.setHex(0x40e68b);closeLiveQuiz();
+    road.trust=Math.min(100,road.trust+12);refreshRoute();gateOpen=true;gateMat.color.setHex(0x40e68b);closeLiveQuiz();if(G.quizCorrect>=FREE_RUN_TARGET&&!isFreeRun())unlockFreeRun();
   }else{
     road.trust=Math.max(0,road.trust-18);refreshRoute();
     memeCue('wrong');wrongCount++;button.disabled=true;ui.quizFeedback.textContent='Getting closer! Try again.';
@@ -1518,7 +1523,7 @@ flipButton.addEventListener('click',activateCoinFlip);
 window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat){e.preventDefault();activateCoinFlip();}});
 function launchMeme(m){const copy=new THREE.Mesh(m.geometry,m.material.clone());copy.position.copy(m.position);copy.scale.copy(m.scale);copy.quaternion.copy(m.quaternion);scene.add(copy);flippedMemes.push({mesh:copy,age:0,side:m.position.x<G.px?-1:1});}
 function activateCoinFlip(){
- if(G.state!=='playing'||!activeQuestion)return;
+ if(G.state!=='playing'||(!activeQuestion&&!isFreeRun()))return;
  const energy=Math.max(0,G.coins-coinPowerSpent);
  const capacity=energy>=300?5:energy>=200?3:energy>=100?2:energy>=50?1:0;
  let count=0;
@@ -1529,16 +1534,16 @@ function activateCoinFlip(){
 function updateCoinFlip(dt){
  const energy=Math.max(0,G.coins-coinPowerSpent);
  flipButton.hidden=G.state!=='playing';
- flipButton.disabled=energy<50||!activeQuestion;
+ flipButton.disabled=energy<50||(!activeQuestion&&!isFreeRun());
  flipButton.textContent='⚡ FLIP [F] · '+energy+' power';
  for(let i=flippedMemes.length-1;i>=0;i--){const f=flippedMemes[i];f.age+=dt;f.mesh.position.x+=f.side*dt*9;f.mesh.position.z+=dt*10;f.mesh.position.y+=dt*(7-12*f.age);f.mesh.rotateZ(dt*9);if(f.age>1){scene.remove(f.mesh);f.mesh.material.dispose();flippedMemes.splice(i,1);}}
 }
 
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
-function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;showQuiz();}if(extraMemes.length>=4)return;const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
+function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+7000;else showQuiz();}if(extraMemes.length>=4)return;const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
 function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;photoDog.visible=false;}
 function updatePhotoDog(dt,t){
- if(!activeQuestion||G.state!=='playing')clearExtraMemes();
+ if((!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil))||G.state!=='playing')clearExtraMemes();
  for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*((camera.aspect<1?1.15:2.1)+Math.floor(i/2)*.55)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz-1.8-Math.floor(i/2)*1.4;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.set(Math.min(1.25,im.width/im.height*2.45/1.8)*.82,.82,1);}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
@@ -1547,11 +1552,11 @@ function updatePhotoDog(dt,t){
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
  photoDog.position.set(side*(camera.aspect<1?2.1:3.5),1.225,encounterZ);
- if(G.pz<=encounterZ){encounterPhase='chasing';photoDog.position.set(G.px+side*1.5,1.225,G.pz-3);memeCue('encounter');showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
- }else if(!activeQuestion){
+ if(G.pz<=encounterZ){encounterPhase='chasing';photoDog.position.set(G.px+side*1.5,1.225,G.pz-3);memeCue('encounter');if(isFreeRun())freeChaseUntil=performance.now()+7000;else showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
+ }else if(!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil)){
  photoDog.visible=false;encounterIndex++;encounterZ=null;return;
  }else{
- const progress=Math.max(0,Math.min(1,1-Math.max(0,quizDeadline-performance.now())/10000));
+ const progress=Math.max(0,Math.min(1,1-Math.max(0,(isFreeRun()?freeChaseUntil:quizDeadline)-performance.now())/(isFreeRun()?7000:10000)));
  const tx=G.px+side*Math.max(.95,(camera.aspect<1?1.55:2.4)-wrongCount*.12-progress*.4)+Math.sin(t*7)*.12;
  const tz=G.pz-3.2+progress*2.1+Math.min(.5,wrongCount*.15);
  photoDog.position.x+=(tx-photoDog.position.x)*Math.min(1,dt*4);
