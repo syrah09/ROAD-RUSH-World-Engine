@@ -2,7 +2,7 @@
 export function damageHP(hp,amount){return Math.max(0,Math.min(100,hp-Math.max(0,amount)));}
 export function healHP(hp,amount){return Math.min(100,Math.max(0,hp)+Math.max(0,amount));}
 export function avoided(kind,player,laneX,laneWidth){if(kind==='quake')return player.py>.65;if(kind==='duck')return player.rollTimer>0&&player.py<.45;return Math.abs(player.px-laneX)>laneWidth*.47||player.py>1.25;}
-export function createBossArena({THREE,scene,G,laneWidth,textureFor,flash,beep,playRecordedMeme,onDeath}){
+export function createBossArena({THREE,scene,G,laneWidth,textureFor,flash,beep,playRecordedMeme,onHit=()=>{},onDeath}){
  const hud=document.getElementById('boss-hud'),hpBar=document.getElementById('player-health'),hpText=document.getElementById('player-health-text'),bossGroup=document.getElementById('boss-health-group'),bossBar=document.getElementById('boss-health'),bossText=document.getElementById('boss-health-text'),warning=document.getElementById('boss-warning');
  const bossTexture=new THREE.TextureLoader().load('./assets/boss.svg',undefined,undefined,()=>{});bossTexture.colorSpace=THREE.SRGBColorSpace;
  const boss=new THREE.Sprite(new THREE.SpriteMaterial({map:bossTexture,transparent:true}));boss.scale.set(5.4,5.4,1);scene.add(boss);boss.visible=false;
@@ -14,7 +14,7 @@ export function createBossArena({THREE,scene,G,laneWidth,textureFor,flash,beep,p
  function reset(){clearAttack();hp=100;bhp=100;round=0;nextBoss=0;cooldown=0;invul=0;bossOn=false;active=false;clock=0;notice='';boss.visible=false;display();}
  function start(score){reset();active=true;nextBoss=score+240;cooldown=1.5;notice='Free Run · boss approaching';display();}
  function hide(){clearAttack();active=false;boss.visible=false;display();}
- function damage(n){if(!active||invul>0||hp<=0)return false;hp=damageHP(hp,n);invul=1.1;G.shake=.32;flash(.22);beep(110,.18,'sawtooth',.035,.5);display();return true;}
+ function damage(n){if(!active||invul>0||hp<=0)return false;hp=damageHP(hp,n);invul=1.1;onHit();G.shake=.32;flash(.22);beep(110,.18,'sawtooth',.035,.5);display();return true;}
  function heal(n){if(active){hp=healHP(hp,n);display();}}
  function win(){bossOn=false;boss.visible=false;clearAttack();round=Math.max(1,round);nextBoss=G.score+350;cooldown=3;G.coins+=30;heal(20);notice='BOSS DEFEATED! +30 coins · +20 HP';beep(660,.25,'triangle',.05,1.6);}
  function strike(){if(!bossOn)return false;bhp=damageHP(bhp,25);if(!bhp)win();display();return true;}
