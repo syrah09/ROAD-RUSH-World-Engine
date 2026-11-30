@@ -872,7 +872,7 @@ const coins = [];
 ui.best.textContent = `BEST ${G.best}`;
 
 function resetGame() {
-  freeRun=false;freeChaseUntil=0;bossArena.reset();
+  stopMemeAudio();  freeRun=false;freeChaseUntil=0;bossArena.reset();
   resetEncounter();
   shield=0;blast=0;gateZ=null;gateOpen=false;quizGate.visible=false;
   for(const h of roadHazards)scene.remove(h.mesh);
@@ -946,12 +946,13 @@ const powerHud=document.getElementById('challenge-hud');
 const memeBubble=document.getElementById('meme-bubble');
 const quizDialogue=document.getElementById('quiz-dialogue');
 const memeSound=document.getElementById('meme-sound');
-function hideMemeDialogue(){stopMemeAudio();memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
+function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
 const recordedMeme=new Audio('./assets/meme-cue.mp3');recordedMeme.preload='none';recordedMeme.volume=.85;
+memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
 let customMemeURL='';
 document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);recordedMeme.src=customMemeURL;});
 function stopMemeAudio(){recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
-function playRecordedMeme(){if(!memeSound.checked)return;stopMemeAudio();recordedMeme.play().catch(()=>{memeCue('catch');});}
+function playRecordedMeme(){if(!memeSound.checked||!recordedMeme.paused)return;try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(()=>{memeCue('catch');});}
 function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(memeSound.checked){if(stage===2)playRecordedMeme();else memeCue('tease');}}
 let activeQuestion = null;
 let quizDeadline = 0;
@@ -1029,7 +1030,7 @@ window.addEventListener('keydown',e=>{
 });
  
 function gameOver() {
-  bossArena.hide();stopMemeAudio();
+  bossArena.hide();
   progressTick();progressSubject=null;
   closeLiveQuiz();
   roadMusic.pause();
