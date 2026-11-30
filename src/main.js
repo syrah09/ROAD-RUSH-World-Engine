@@ -924,6 +924,7 @@ function startGame() {
   selectedLevel = document.querySelector('input[name="difficulty"]:checked')?.value || selectedLevel;
   ensureAudio();
   resetGame();
+  prepareMemeAudio();
   G.state = 'playing';
   progressStart();
   roadMusic.resume();
@@ -947,12 +948,14 @@ const memeBubble=document.getElementById('meme-bubble');
 const quizDialogue=document.getElementById('quiz-dialogue');
 const memeSound=document.getElementById('meme-sound');
 function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
-const recordedMeme=new Audio('./assets/meme-cue.mp3');recordedMeme.preload='none';recordedMeme.volume=.85;
+const recordedMeme=new Audio('./assets/meme-cue.mp3');recordedMeme.preload='auto';recordedMeme.volume=.85;
 memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
 let customMemeURL='';
-document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);recordedMeme.src=customMemeURL;});
-function stopMemeAudio(){recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
-function playRecordedMeme(){if(!memeSound.checked||!recordedMeme.paused)return;try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(()=>{memeCue('catch');});}
+document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);stopMemeAudio();memeBuffer=null;recordedMeme.src=customMemeURL;prepareMemeAudio();});
+function stopMemeAudio(){if(memeSource){try{memeSource.stop();}catch{}memeSource=null;}recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
+let memeBuffer=null,memeSource=null,memeLoading=null;
+function prepareMemeAudio(){ensureAudio();if(!actx||memeBuffer||memeLoading)return;memeLoading=fetch(recordedMeme.src).then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status);return r.arrayBuffer();}).then(b=>actx.decodeAudioData(b)).then(b=>{memeBuffer=b;}).catch(e=>console.warn('Meme audio decode:',e)).finally(()=>{memeLoading=null;});}
+function playRecordedMeme(){if(!memeSound.checked)return;ensureAudio();if(memeSource||!recordedMeme.paused)return;if(memeBuffer&&actx?.state==='running'){const source=actx.createBufferSource();source.buffer=memeBuffer;const gain=actx.createGain();gain.gain.value=.85;source.connect(gain).connect(actx.destination);memeSource=source;source.onended=()=>{if(memeSource===source)memeSource=null;source.disconnect();gain.disconnect();};source.start();return;}try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(e=>{console.warn('Meme playback:',e);memeCue('catch');});}
 function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(memeSound.checked){memeCue(stage===2?'catch':'tease');}}
 let activeQuestion = null;
 let quizDeadline = 0;
@@ -1594,7 +1597,7 @@ function updatePhotoDog(dt,t){
  photoDog.position.y=1.225+Math.abs(Math.sin(t*11))*0.22;
  }
  const map=readyMeme(encounterIndex);if(map&&photoDog.material.map!==map){photoDog.material.map=map;photoDog.material.needsUpdate=true;}if(!map){photoDog.visible=false;return;}
- if(!encounterAudioPlayed&&!mainMemeFlipped&&(encounterPhase==='chasing'||Math.abs(G.pz-encounterZ)<=22)){encounterAudioPlayed=true;playRecordedMeme();}
+ if(!encounterAudioPlayed&&!mainMemeFlipped&&(encounterPhase==='chasing'||Math.abs(G.pz-encounterZ)<=35)){encounterAudioPlayed=true;playRecordedMeme();}
  const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(Math.min(1.4,img.width/img.height*2.45/1.8)*(camera.aspect<1?.78:1),camera.aspect<1?.78:1,1);
  photoDog.quaternion.copy(camera.quaternion);
  if(mainMemeFlipped)photoDog.visible=false;
