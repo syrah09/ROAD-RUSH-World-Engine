@@ -2,6 +2,7 @@ import { setupLearning, canStartLearning, resetLearning, learningQuestion, learn
 import * as THREE from 'three';
 import { createRoadRushMusic } from './music.js';
 import { createMultiplayer } from './multiplayer.js';
+import {createBossArena} from './boss-arena.js';
 import { QUIZ_MS, FREE_CHASE_MS, FREE_RUN_TARGET, chaseProgress, dialogueStage, hugotLine } from './chase.js';
 const roadMusic = createRoadRushMusic();
 
@@ -871,7 +872,7 @@ const coins = [];
 ui.best.textContent = `BEST ${G.best}`;
 
 function resetGame() {
-  freeRun=false;freeChaseUntil=0;
+  freeRun=false;freeChaseUntil=0;bossArena.reset();
   resetEncounter();
   shield=0;blast=0;gateZ=null;gateOpen=false;quizGate.visible=false;
   for(const h of roadHazards)scene.remove(h.mesh);
@@ -945,14 +946,19 @@ const powerHud=document.getElementById('challenge-hud');
 const memeBubble=document.getElementById('meme-bubble');
 const quizDialogue=document.getElementById('quiz-dialogue');
 const memeSound=document.getElementById('meme-sound');
-function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
-function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(!memeSound.checked)return;try{memeCue(stage===2?'catch':'tease');if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){if(activeVoice)window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='fil-PH';u.rate=1.05;u.pitch=.85+(encounterIndex%5)*.17;u.volume=.72;const voice=window.speechSynthesis.getVoices().find(v=>/^(fil|tl)(-|$)/i.test(v.lang));if(voice)u.voice=voice;activeVoice=u;u.onend=u.onerror=()=>{if(activeVoice===u)activeVoice=null;};window.speechSynthesis.speak(u);}}catch{ /* Dialogue text remains available. */ }}
+function hideMemeDialogue(){stopMemeAudio();memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
+const recordedMeme=new Audio('./assets/meme-cue.mp3');recordedMeme.preload='none';recordedMeme.volume=.85;
+let customMemeURL='';
+document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);recordedMeme.src=customMemeURL;});
+function stopMemeAudio(){recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
+function playRecordedMeme(){if(!memeSound.checked)return;stopMemeAudio();recordedMeme.play().catch(()=>{memeCue('catch');});}
+function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(memeSound.checked){if(stage===2)playRecordedMeme();else memeCue('tease');}}
 let activeQuestion = null;
 let quizDeadline = 0;
 let lastDialogueStage=0, bubbleUntil=0, activeVoice=null;
 let freeRun=false,freeChaseUntil=0;
 function isFreeRun(){return freeRun;}
-function unlockFreeRun(){freeRun=true;freeChaseUntil=performance.now()+FREE_CHASE_MS;lastDialogueStage=0;memeCue('correct');}
+function unlockFreeRun(){freeRun=true;bossArena.start(G.score);freeChaseUntil=performance.now()+FREE_CHASE_MS;lastDialogueStage=0;memeCue('correct');}
 function closeLiveQuiz(){
   activeQuestion = null;
   quizDeadline = 0;
@@ -1023,6 +1029,7 @@ window.addEventListener('keydown',e=>{
 });
  
 function gameOver() {
+  bossArena.hide();stopMemeAudio();
   progressTick();progressSubject=null;
   closeLiveQuiz();
   roadMusic.pause();
@@ -1055,6 +1062,7 @@ function flash(opacity = 0.45) {
 
 function crash() {
   if (G.state !== 'playing') return;
+  if(isFreeRun()&&bossArena.hp>0){bossArena.damage(20);if(bossArena.hp>0)return;}
   roadMusic.pause();
   road.crashes++;
   road.trust = Math.max(0, road.trust - 20);
@@ -1388,7 +1396,7 @@ function updatePlaying(dt) {
     if (Math.abs(p.x - G.px) < 0.85 && Math.abs(p.z - G.pz) < 0.9 && Math.abs(p.y - (G.py + h / 2)) < 1.15) {
       c.taken = true;
       c.mesh.visible = false;
-      G.coins++;
+      G.coins++;if(isFreeRun())bossArena.heal(4);
       beep(1320, 0.07, 'square', 0.025, 1.3);
     }
   }
@@ -1523,9 +1531,11 @@ const encounterFiles=['dog-meme.jpg','meme5.jpeg','meme.jpeg','meme6.jpeg','meme
 const placeholder=document.createElement('canvas');placeholder.width=128;placeholder.height=128;
 const placeholderCtx=placeholder.getContext('2d');if(placeholderCtx){placeholderCtx.fillStyle='#302c24';placeholderCtx.fillRect(0,0,128,128);placeholderCtx.font='bold 70px sans-serif';placeholderCtx.textAlign='center';placeholderCtx.textBaseline='middle';placeholderCtx.fillStyle='#ffcf54';placeholderCtx.fillText('!',64,64);}
 const encounterTextures=encounterFiles.map(()=>{const t=new THREE.CanvasTexture(placeholder);t.colorSpace=THREE.SRGBColorSpace;return t;});
-const memeLoads=new Set();
-function loadMeme(i){if(memeLoads.has(i)||!encounterFiles[i])return;memeLoads.add(i);const image=new Image();image.decoding='async';image.onload=()=>{try{const ratio=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));const ctx=c.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,c.width,c.height);encounterTextures[i].image=c;encounterTextures[i].needsUpdate=true;}catch{ /* keep placeholder */ }};image.onerror=()=>{ /* keep placeholder; avoid repeated failed requests */ };image.src='./assets/'+encounterFiles[i];}
-loadMeme(0);
+const memeLoads=new Set(),memeReady=new Set();
+function loadMeme(i){i=((i%encounterFiles.length)+encounterFiles.length)%encounterFiles.length;if(memeLoads.has(i)||!encounterFiles[i])return;memeLoads.add(i);const image=new Image();image.decoding='async';image.onload=()=>{try{const ratio=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));const ctx=c.getContext('2d');if(!ctx)return;ctx.drawImage(image,0,0,c.width,c.height);encounterTextures[i].image=c;encounterTextures[i].needsUpdate=true;memeReady.add(i);}catch{ /* keep placeholder */ }};image.onerror=()=>{memeLoads.delete(i);if(!memeRetries.has(i)){memeRetries.add(i);setTimeout(()=>loadMeme(i),1200);}};image.src='./assets/'+encounterFiles[i];}
+const memeRetries=new Set();
+loadMeme(0);for(let i=1;i<encounterFiles.length;i++)setTimeout(()=>loadMeme(i),i*100);
+function readyMeme(i){i=((i%encounterFiles.length)+encounterFiles.length)%encounterFiles.length;loadMeme(i);return memeReady.has(i)?encounterTextures[i]:memeReady.size?encounterTextures[memeReady.values().next().value]:null;}
 const photoDog=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.45),new THREE.MeshBasicMaterial({map:encounterTextures[0],side:THREE.DoubleSide}));
 scene.add(photoDog);photoDog.visible=false;
 let encounterIndex=0, encounterZ=null, encounterPhase='waiting', wrongCount=0;
@@ -1546,6 +1556,7 @@ function activateCoinFlip(){
  let count=0;
  if(capacity&&!mainMemeFlipped&&photoDog.visible&&encounterPhase==='chasing'){launchMeme(photoDog);mainMemeFlipped=true;photoDog.visible=false;count++;}
  while(count<capacity&&extraMemes.length){const m=extraMemes.pop();launchMeme(m);scene.remove(m);m.material.dispose();count++;}
+ if(!count&&isFreeRun()&&energy>=50&&bossArena.strike()){coinPowerSpent+=50;memeCue('flip');flash(.15);return;}
  if(count){memeCue('flip');coinPowerSpent+=count===5?300:count===3?200:count===2?100:count===4?250:50;flash(.15);beep(660,.2,'triangle',.07,.5);}
 }
 function updateCoinFlip(dt){
@@ -1557,11 +1568,11 @@ function updateCoinFlip(dt){
 }
 
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
-function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){if(encounterPhase!=='chasing'||performance.now()>=freeChaseUntil){lastDialogueStage=0;mainMemeFlipped=false;loadMeme(encounterIndex%encounterFiles.length);photoDog.material.map=encounterTextures[encounterIndex%encounterFiles.length];photoDog.material.needsUpdate=true;}encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();}if(extraMemes.length>=4)return;loadMeme((encounterIndex+extraMemes.length+1)%encounterTextures.length);const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
+function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){if(encounterPhase!=='chasing'||performance.now()>=freeChaseUntil){lastDialogueStage=0;mainMemeFlipped=false;loadMeme(encounterIndex%encounterFiles.length);photoDog.material.map=encounterTextures[encounterIndex%encounterFiles.length];photoDog.material.needsUpdate=true;}encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();}if(extraMemes.length>=4)return;loadMeme((encounterIndex+extraMemes.length+1)%encounterTextures.length);const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);m.userData.memeIndex=(encounterIndex+extraMemes.length+1)%encounterFiles.length;m.visible=false;scene.add(m);extraMemes.push(m);}
 function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;lastDialogueStage=0;hideMemeDialogue();loadMeme(encounterIndex);photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if((!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil))||G.state!=='playing')clearExtraMemes();
- for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*((camera.aspect<1?1.15:2.1)+Math.floor(i/2)*.55)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz-1.8-Math.floor(i/2)*1.4;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const im=m.material.map.image;if(im?.width&&im?.height)m.scale.set(Math.min(1.25,im.width/im.height*2.45/1.8)*.82,.82,1);}
+ for(let i=0;i<extraMemes.length;i++){const m=extraMemes[i],side=i%2?1:-1;m.position.x+=(G.px+side*((camera.aspect<1?1.15:2.1)+Math.floor(i/2)*.55)-m.position.x)*Math.min(1,dt*4);m.position.z=G.pz-1.8-Math.floor(i/2)*1.4;m.position.y=1.225+Math.abs(Math.sin(t*11+i))*.22;m.quaternion.copy(camera.quaternion);const map=readyMeme(m.userData.memeIndex);m.visible=!!map;if(map&&m.material.map!==map){m.material.map=map;m.material.needsUpdate=true;}const im=m.material.map.image;if(im?.width&&im?.height)m.scale.set(Math.min(1.25,im.width/im.height*2.45/1.8)*.82,.82,1);}
 
  if(G.state!=='playing'){photoDog.visible=false;return;}
  if(encounterZ===null){mainMemeFlipped=false;encounterZ=G.pz-55;encounterPhase='waiting';wrongCount=0;lastDialogueStage=0;loadMeme(encounterIndex);loadMeme((encounterIndex+1)%encounterFiles.length);photoDog.material.map=encounterTextures[encounterIndex%encounterTextures.length];photoDog.material.needsUpdate=true;}
@@ -1581,6 +1592,7 @@ function updatePhotoDog(dt,t){
  photoDog.position.z=tz;
  photoDog.position.y=1.225+Math.abs(Math.sin(t*11))*0.22;
  }
+ const map=readyMeme(encounterIndex);if(map&&photoDog.material.map!==map){photoDog.material.map=map;photoDog.material.needsUpdate=true;}if(!map){photoDog.visible=false;return;}
  const img=photoDog.material.map.image;if(img?.width&&img?.height)photoDog.scale.set(Math.min(1.4,img.width/img.height*2.45/1.8)*(camera.aspect<1?.78:1),camera.aspect<1?.78:1,1);
  photoDog.quaternion.copy(camera.quaternion);
  if(mainMemeFlipped)photoDog.visible=false;
@@ -1590,7 +1602,7 @@ function frame(timestamp) {
   const dt = Math.min(timer.getDelta(), 0.05);
   const t = timer.getElapsed();
 
-  if (G.state === 'playing') updatePlaying(dt);
+  if (G.state === 'playing') {const prev=G.pz;updatePlaying(dt);if(G.state==='playing'&&isFreeRun())bossArena.update(dt,prev);}
   else if (G.state === 'crashed') {
     G.crashTimer -= dt;
     if (G.crashTimer <= 0) gameOver();
@@ -1635,6 +1647,7 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
+const bossArena=createBossArena({THREE,scene,G,laneWidth:LANE_W,textureFor:readyMeme,flash,beep,playRecordedMeme,onDeath:()=>crash()});
 resetGame();
 ui.loading.remove();
 requestAnimationFrame(frame);
