@@ -943,9 +943,10 @@ const gateSign=document.createElement('canvas');gateSign.width=1024;gateSign.hei
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(LANE_W*2.9,.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gateSign),side:THREE.DoubleSide}));sign.position.y=3.2;quizGate.add(sign);scene.add(quizGate);quizGate.visible=false;
 const powerHud=document.getElementById('challenge-hud');
 const memeBubble=document.getElementById('meme-bubble');
+const quizDialogue=document.getElementById('quiz-dialogue');
 const memeSound=document.getElementById('meme-sound');
-function hideMemeDialogue(){memeBubble.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
-function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;bubbleUntil=performance.now()+3800;if(!memeSound.checked)return;try{memeCue(stage===2?'catch':'tease');if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){if(activeVoice)window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='fil-PH';u.rate=1.05;u.pitch=.85+(encounterIndex%5)*.17;u.volume=.72;const voice=window.speechSynthesis.getVoices().find(v=>/^(fil|tl)(-|$)/i.test(v.lang));if(voice)u.voice=voice;activeVoice=u;u.onend=u.onerror=()=>{if(activeVoice===u)activeVoice=null;};window.speechSynthesis.speak(u);}}catch{ /* Dialogue text remains available. */ }}
+function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
+function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(!memeSound.checked)return;try{memeCue(stage===2?'catch':'tease');if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){if(activeVoice)window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='fil-PH';u.rate=1.05;u.pitch=.85+(encounterIndex%5)*.17;u.volume=.72;const voice=window.speechSynthesis.getVoices().find(v=>/^(fil|tl)(-|$)/i.test(v.lang));if(voice)u.voice=voice;activeVoice=u;u.onend=u.onerror=()=>{if(activeVoice===u)activeVoice=null;};window.speechSynthesis.speak(u);}}catch{ /* Dialogue text remains available. */ }}
 let activeQuestion = null;
 let quizDeadline = 0;
 let lastDialogueStage=0, bubbleUntil=0, activeVoice=null;
@@ -1018,7 +1019,7 @@ function answerQuiz(index){
   }
 }
 window.addEventListener('keydown',e=>{
-  if(activeQuestion && /^Digit[1-4]$/.test(e.code)&&!e.repeat){e.preventDefault();answerQuiz(Number(e.code.slice(-1))-1);}
+  if(activeQuestion && /^Digit[1-4]$/.test(e.code)&&!e.repeat&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();answerQuiz(Number(e.code.slice(-1))-1);}
 });
  
 function gameOver() {
@@ -1284,6 +1285,7 @@ musicVolume?.addEventListener('input', (e) => roadMusic.setVolume(Number(e.targe
 
 window.addEventListener('keydown', (e) => {
   const k = e.code;
+  if(e.target?.closest?.('input,textarea,select,button,summary,[contenteditable=true]'))return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
   if (G.state === 'quiz') return;
   if (G.state === 'menu' || (G.state === 'over' && performance.now() - G.overAt > 400)) {
@@ -1298,6 +1300,7 @@ window.addEventListener('keydown', (e) => {
 
 let gesture = null;
 window.addEventListener('pointerdown', (e) => {
+  if(e.target?.closest?.('button,input,select,textarea,label,summary,#quiz-overlay,#menu,#over')){gesture=null;return;}
   ensureAudio();
   gesture = { x: e.clientX, y: e.clientY };
 });
@@ -1534,7 +1537,7 @@ flipButton.type='button';
 flipButton.style.cssText='position:fixed;bottom:72px;left:16px;z-index:30;background:#ffcf54;color:#201b10;border:0;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer';
 document.body.append(flipButton);
 flipButton.addEventListener('click',activateCoinFlip);
-window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat){e.preventDefault();activateCoinFlip();}});
+window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();activateCoinFlip();}});
 function launchMeme(m){const copy=new THREE.Mesh(m.geometry,m.material.clone());copy.position.copy(m.position);copy.scale.copy(m.scale);copy.quaternion.copy(m.quaternion);scene.add(copy);flippedMemes.push({mesh:copy,age:0,side:m.position.x<G.px?-1:1});}
 function activateCoinFlip(){
  if(G.state!=='playing'||(!activeQuestion&&!isFreeRun()))return;
@@ -1554,7 +1557,7 @@ function updateCoinFlip(dt){
 }
 
 function clearExtraMemes(){for(const m of extraMemes){scene.remove(m);m.material.dispose();}extraMemes.length=0;}
-function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();}if(extraMemes.length>=4)return;loadMeme((encounterIndex+extraMemes.length+1)%encounterTextures.length);const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
+function summonHazardMeme(){if(G.state!=='playing')return;if(!activeQuestion){if(encounterPhase!=='chasing'||performance.now()>=freeChaseUntil){lastDialogueStage=0;mainMemeFlipped=false;loadMeme(encounterIndex%encounterFiles.length);photoDog.material.map=encounterTextures[encounterIndex%encounterFiles.length];photoDog.material.needsUpdate=true;}encounterPhase='chasing';encounterZ=G.pz;if(isFreeRun())freeChaseUntil=performance.now()+FREE_CHASE_MS;else showQuiz();}if(extraMemes.length>=4)return;loadMeme((encounterIndex+extraMemes.length+1)%encounterTextures.length);const m=new THREE.Mesh(photoDog.geometry,new THREE.MeshBasicMaterial({map:encounterTextures[(encounterIndex+extraMemes.length+1)%encounterTextures.length],side:THREE.DoubleSide}));m.position.set(G.px+(extraMemes.length%2?3:-3),1.225,G.pz+2);scene.add(m);extraMemes.push(m);}
 function resetEncounter(){coinPowerSpent=0;mainMemeFlipped=false;for(const f of flippedMemes){scene.remove(f.mesh);f.mesh.material.dispose();}flippedMemes.length=0;clearExtraMemes();encounterIndex=Math.floor(Math.random()*encounterFiles.length);encounterZ=null;encounterPhase='waiting';wrongCount=0;lastDialogueStage=0;hideMemeDialogue();loadMeme(encounterIndex);photoDog.visible=false;}
 function updatePhotoDog(dt,t){
  if((!activeQuestion&&(!isFreeRun()||performance.now()>=freeChaseUntil))||G.state!=='playing')clearExtraMemes();
