@@ -749,6 +749,13 @@ function beep(freq, dur = 0.08, type = 'square', vol = 0.04, slide = 1) {
   o.stop(t + dur + 0.02);
 }
 
+// Original short meme-inspired sound effects, synthesized without downloads.
+function memeCue(kind){
+ ensureAudio();if(!actx)return;
+ const now=actx.currentTime;
+ const patterns={encounter:[[180,0,.18,2.8,'triangle'],[480,.12,.14,.55,'square']],wrong:[[150,0,.25,.45,'sawtooth'],[95,.16,.22,.65,'triangle']],correct:[[440,0,.12,1.4,'sine'],[660,.10,.16,1.5,'triangle']],flip:[[240,0,.3,3,'triangle'],[90,.23,.25,.5,'sawtooth']]};
+ for(const [hz,delay,duration,slide,type] of patterns[kind]||[]){const t=now+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*slide,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+duration+.01);}
+}
 // Original cartoon-style game-over sting; no third-party meme audio samples.
 function playMemeGameOver() {
   ensureAudio();
@@ -908,6 +915,7 @@ setInterval(progressTick,10000);window.addEventListener('pagehide',progressTick)
 
 function startGame() {
   if(!canStartLearning())return;
+  if(learningLabel()==='Multiplayer'&&!multiplayer.connected){roomStatus.textContent='Create or join a room and wait for 2/2 players before starting.';return;}
   resetLearning();
   selectedLevel = document.querySelector('input[name="difficulty"]:checked')?.value || selectedLevel;
   ensureAudio();
@@ -1004,11 +1012,12 @@ function answerQuiz(index){
   const result=activeScenario?{correct:index===activeQuestion.answer}:evaluateAnswer(activeQuestion,index);
   progressRecord(result.correct,activeQuestion,index);
   if(result.correct){
+    memeCue('correct');
     road.answered++;road.correct++;G.quizCorrect++;G.coins+=5;
     road.trust=Math.min(100,road.trust+12);refreshRoute();gateOpen=true;gateMat.color.setHex(0x40e68b);closeLiveQuiz();
   }else{
     road.trust=Math.max(0,road.trust-18);refreshRoute();
-    wrongCount++;button.disabled=true;ui.quizFeedback.textContent='Getting closer! Try again.';
+    memeCue('wrong');wrongCount++;button.disabled=true;ui.quizFeedback.textContent='Getting closer! Try again.';
   }
 }
 window.addEventListener('keydown',e=>{
@@ -1555,7 +1564,7 @@ function updatePhotoDog(dt,t){
  photoDog.visible=true;
  if(encounterPhase==='waiting'){
  photoDog.position.set(side*4.5,1.225,encounterZ);
- if(G.pz<=encounterZ){encounterPhase='chasing';showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
+ if(G.pz<=encounterZ){encounterPhase='chasing';memeCue('encounter');showQuiz();if(blast>0&&activeQuestion){blast--;gateOpen=true;gateMat.color.setHex(0xffd33d);closeLiveQuiz();}}
  }else if(!activeQuestion){
  photoDog.visible=false;encounterIndex++;encounterZ=null;return;
  }else{
