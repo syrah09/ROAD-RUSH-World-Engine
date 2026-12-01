@@ -161,7 +161,19 @@ body:has(#menu:not(.hidden)) .hud,body:has(#menu:not(.hidden)) #chapter-hud,body
 #mode-wheel button[data-far=true]{opacity:0;pointer-events:none}
 .slot-icon{font-size:30px;color:#ffcf54;line-height:1.2}#slot-dots{display:flex;justify-content:center;gap:9px;margin:10px 0}#slot-dots button{width:9px;height:9px;border:0;border-radius:50%;background:#68776f;cursor:pointer}#slot-dots button[aria-current=true]{background:#ffcf54;box-shadow:0 0 8px #ffcf54}
 @media(max-width:480px){#mode-wheel button{width:54%;padding:6px}#mode-wheel button small{font-size:10px}.slot-arrow{width:26px}}
-@media(prefers-reduced-motion:reduce){#mode-wheel button{transition:none}}
+/* Smooth category carousel interactions */
+#mode-wheel button{transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .32s ease,background .28s ease,border-color .28s ease,box-shadow .28s ease;--hover-scale:1;transform:translate(-50%,-50%) translateX(calc(var(--slot,0)*83%)) scale(calc(.74 * var(--hover-scale))) rotateY(calc(var(--slot,0)*-14deg))}
+#mode-wheel button[aria-pressed=true]{transform:translate(-50%,-50%) scale(var(--hover-scale))}
+.slot-arrow,#slot-dots button{transition:transform .24s ease,background .24s ease,color .24s ease,box-shadow .24s ease,border-color .24s ease}
+@media(hover:hover) and (pointer:fine){
+ #mode-wheel button[data-far=false]:hover{--hover-scale:1.035;opacity:.85;border-color:#ffcf5480;box-shadow:0 0 18px #ffcf5426}
+ #mode-wheel button[aria-pressed=true]:hover{opacity:1;box-shadow:0 0 28px #ffcf5440}
+ .slot-arrow:hover{transform:scale(1.08);background:#35432f;border-color:#ffcf54}
+ #slot-dots button:hover{transform:scale(1.3);background:#ffcf54}
+}
+.slot-arrow:active{transform:scale(.95)}
+#mode-wheel button:focus-visible,.slot-arrow:focus-visible,#slot-dots button:focus-visible{outline:2px solid #ffcf54;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#mode-wheel button,.slot-arrow,#slot-dots button{transition:none;--hover-scale:1}.slot-arrow:hover,.slot-arrow:active,#slot-dots button:hover{transform:none}#mode-wheel button[data-far=false]:hover{--hover-scale:1}}
 </style><style>#progress-data{text-align:left;max-height:220px;overflow:auto;padding:8px;touch-action:pan-y}#progress-data p{margin:6px 0}#progress-data progress{width:100%;accent-color:#ffcf54}#progress-export{padding:8px;border:0;border-radius:8px;background:#ffcf54;color:#182820;cursor:pointer}</style><style>
 .launch .music-controls{position:static;display:flex;justify-content:center;flex-wrap:wrap;width:fit-content;max-width:100%;margin:12px auto 0;box-sizing:border-box}
 @media(max-width:600px){.launch .music-controls{padding:6px 8px;gap:8px}.launch .music-controls input{width:80px;touch-action:pan-x}.launch .music-controls label{font-size:11px}.launch .music-controls button{font-size:12px;min-height:36px}#menu{padding-bottom:max(18px,env(safe-area-inset-bottom))}#quiz-overlay:not(.hidden){top:65px;width:calc(100% - 20px);max-width:420px}#quiz-overlay .quiz-choice{flex:1 1 42%;min-width:0;overflow-wrap:anywhere}}
