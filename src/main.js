@@ -4,7 +4,7 @@ import { createRoadRushMusic } from './music.js';
 import { createMultiplayer } from './multiplayer.js';
 import {createBossArena} from './boss-arena.js';
 import {createHaptics,chaseIntensity} from './haptics.js';
-import { QUIZ_MS, FREE_CHASE_MS, FREE_RUN_TARGET, chaseProgress, dialogueStage, hugotLine } from './chase.js';
+import { QUIZ_MS, FREE_CHASE_MS, FREE_RUN_TARGET, chaseProgress, dialogueStage } from './chase.js';
 const roadMusic = createRoadRushMusic();
 
 import { chooseQuestion, evaluateAnswer } from './quiz/questions.js';
@@ -966,7 +966,7 @@ function stopMemeAudio(){if(memeSource){try{memeSource.stop();}catch{}memeSource
 let memeBuffer=null,memeSource=null,memeLoading=null;
 function prepareMemeAudio(){ensureAudio();if(!actx||memeBuffer||memeLoading)return;memeLoading=fetch(recordedMeme.src).then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status);return r.arrayBuffer();}).then(b=>actx.decodeAudioData(b)).then(b=>{memeBuffer=b;}).catch(e=>console.warn('Meme audio decode:',e)).finally(()=>{memeLoading=null;});}
 function playRecordedMeme(){if(!memeSound.checked)return;ensureAudio();if(memeSource||!recordedMeme.paused)return;if(memeBuffer&&actx?.state==='running'){const source=actx.createBufferSource();source.buffer=memeBuffer;const gain=actx.createGain();gain.gain.value=.85;source.connect(gain).connect(actx.destination);memeSource=source;source.onended=()=>{if(memeSource===source)memeSource=null;source.disconnect();gain.disconnect();};source.start();return;}try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(e=>{console.warn('Meme playback:',e);memeCue('catch');});}
-function speakMeme(stage){const line=hugotLine(stage,encounterIndex,isFreeRun());memeBubble.textContent=line;memeBubble.hidden=false;quizDialogue.textContent='💬 '+line;quizDialogue.hidden=!activeQuestion;bubbleUntil=performance.now()+3800;if(memeSound.checked){memeCue(stage===2?'catch':'tease');}}
+function speakMeme(stage){hideMemeDialogue();if(memeSound.checked){memeCue(stage===2?'catch':'tease');}}
 let activeQuestion = null;
 let quizDeadline = 0;
 let lastDialogueStage=0, bubbleUntil=0, activeVoice=null;
