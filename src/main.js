@@ -890,7 +890,7 @@ function resetGame() {
     speed: LEVELS[selectedLevel].speed, grounded: true, rollTimer: 0, stumbleTimer: 0,
     crashTimer: 0, shake: 0, phase: 0, coins: 0, score: 0, nextRowZ: -45,
     laneEnd: [Infinity, Infinity, Infinity],
-    quizCount: 0, quizCorrect: 0, nextQuizScore: LEVELS[selectedLevel].quizInterval, lastQuestionId: null,
+    quizCount: 0, quizCorrect: 0, answerStreak: 0, nextQuizScore: LEVELS[selectedLevel].quizInterval, lastQuestionId: null,
   });
   tiles.forEach((t, i) => {
     t.position.z = TILE_LEN - i * TILE_LEN;
@@ -1033,10 +1033,12 @@ function answerQuiz(index){
   if(result.correct){
     memeCue('correct');
     road.answered++;road.correct++;G.quizCorrect++;G.coins+=5;
+    G.answerStreak=(G.answerStreak||0)+1;
+    if(G.answerStreak%3===0)shield=Math.min(3,shield+1);
     road.trust=Math.min(100,road.trust+12);refreshRoute();gateOpen=true;gateMat.color.setHex(0x40e68b);closeLiveQuiz();if(G.quizCorrect>=FREE_RUN_TARGET&&!isFreeRun())unlockFreeRun();
   }else{
     road.trust=Math.max(0,road.trust-18);refreshRoute();
-    memeCue('wrong');wrongCount++;button.disabled=true;ui.quizFeedback.textContent='Getting closer! Try again.';
+    G.answerStreak=0;memeCue('wrong');wrongCount++;button.disabled=true;ui.quizFeedback.textContent='Getting closer! Try again.';
   }
 }
 window.addEventListener('keydown',e=>{
@@ -1161,9 +1163,11 @@ function spawnObstacle(type, lane, z) {
 
 const roadHazards=[];
 const hazardMat=(color,roughness=0.85)=>new THREE.MeshStandardMaterial({color,roughness});
+function difficultyAt(distance){const base={beginner:.15,intermediate:.35,pro:.55}[selectedLevel]??.15;return Math.min(1,base+Math.max(0,distance-45)/2400);}
 function spawnRow(z) {
  const free=[true,true,true];
- if(Math.random()<0.72){
+ const difficulty=difficultyAt(-z);
+ if(Math.random()<.38+difficulty*.42){
  const lane=Math.floor(Math.random()*3),kind=pick(['bump','lamp','crack','puddle']);
  free[lane]=false;
  const mesh=new THREE.Group();mesh.position.set(laneX(lane),0,z);
@@ -1239,7 +1243,7 @@ function placeCoins(z, placed, free) {
 function spawnAhead() {
   while (G.nextRowZ > G.pz - SPAWN_AHEAD) {
     spawnRow(G.nextRowZ);
-    G.nextRowZ -= rand(17, 25) + G.speed * 0.35;
+    G.nextRowZ -= Math.max(G.speed*1.05,rand(24,32)-difficultyAt(-G.nextRowZ)*8+G.speed*.35);
   }
 }
 
@@ -1354,10 +1358,12 @@ ui.over.addEventListener('click', () => {
 const tmpLook = new THREE.Vector3();
 
 function updatePlaying(dt) {
-  G.speed = Math.min(CONFIG.maxSpeed, G.speed + CONFIG.acceleration * dt);
+  const difficulty=difficultyAt(-G.pz);
+  const speedCap=Math.min(CONFIG.maxSpeed,LEVELS[selectedLevel].speed+5+12*difficulty);
+  G.speed = Math.min(speedCap, G.speed + CONFIG.acceleration * (.65+difficulty*.7) * dt);
   const prevPz = G.pz;
   G.pz -= G.speed * dt;
-  G.px += (laneX(G.lane) - G.px) * damp(16, dt);
+  G.px += (laneX(G.lane) - G.px) * damp(20, dt);
   G.rollTimer = Math.max(0, G.rollTimer - dt);
   G.stumbleTimer = Math.max(0, G.stumbleTimer - dt);
 
@@ -1506,6 +1512,7 @@ function updateCamera(dt, t) {
   camera.position.x += (tx - camera.position.x) * damp(8, dt);
   camera.position.y += (ty - camera.position.y) * damp(6, dt);
   camera.position.z = G.pz + (camera.aspect < 1 ? 8.2 : 7.5);
+  if(reducedMotion.matches) G.shake=0;
   if (G.shake > 0) {
     G.shake = Math.max(0, G.shake - dt);
     camera.position.x += (Math.random() - 0.5) * G.shake;
@@ -1516,9 +1523,9 @@ function updateCamera(dt, t) {
   camera.lookAt(tmpLook);
   const hapticShake=haptics.shake();if(hapticShake>0){camera.position.x+=Math.sin(t*53)*hapticShake;camera.position.y+=Math.cos(t*47)*hapticShake*.65;}
   const portraitBoost = camera.aspect < 1 ? (1 - camera.aspect) * 30 : 0; // wider view on phones
-  const fov = 78 + portraitBoost;
+  const fov = 78 + portraitBoost + (reducedMotion.matches?0:Math.min(5,Math.max(0,G.speed-LEVELS[selectedLevel].speed)*.35));
   if (Math.abs(camera.fov - fov) > 0.05) {
-    camera.fov = fov;
+    camera.fov += (fov-camera.fov)*damp(5,dt);
     camera.updateProjectionMatrix();
   }
   sun.position.set(G.px + 8, 22, G.pz + 6);
@@ -1533,7 +1540,7 @@ function updateHud() {
   const hud = document.getElementById('road-hud');
   const status = roadStatus();
   const mission=document.getElementById('mission-hud'),missionValue=missionText();if(mission.textContent!==missionValue)mission.textContent=missionValue;
-  document.getElementById('trust-meter').value = road.trust;
+  const trustMeter=document.getElementById('trust-meter');if(trustMeter.value!==road.trust)trustMeter.value=road.trust;
   if (hud && hud.textContent !== status) hud.textContent = status;
   if (G.score !== lastScore) ui.score.textContent = (lastScore = G.score);
   if (G.coins !== lastCoins) ui.coins.textContent = (lastCoins = G.coins);
