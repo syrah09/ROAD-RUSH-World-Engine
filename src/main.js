@@ -1624,6 +1624,37 @@ function updatePhotoDog(dt,t){
  photoDog.quaternion.copy(camera.quaternion);
  if(mainMemeFlipped)photoDog.visible=false;
 }
+// Smooth, non-flashing atmosphere driven by the existing chase state.
+let tensionLevel=0, tensionBeatAt=0, tensionOverlay=null;
+function updateTensionAtmosphere(dt){
+ if(!tensionOverlay){
+  tensionOverlay=document.createElement('div');
+  tensionOverlay.setAttribute('aria-hidden','true');
+  Object.assign(tensionOverlay.style,{position:'fixed',inset:'0',pointerEvents:'none',zIndex:'2',background:'radial-gradient(ellipse at center, transparent 42%, rgba(28,0,5,.72) 100%)',opacity:'0'});
+  document.body.appendChild(tensionOverlay);
+ }
+ const playing=G.state==='playing'&&!document.hidden;
+ let target=0;
+ if(playing&&encounterZ!==null&&!encounterHapticEscaped){
+  if(encounterPhase==='waiting')target=.28*Math.max(0,1-Math.abs(G.pz-encounterZ)/35);
+  else if(activeQuestion||(isFreeRun()&&performance.now()<freeChaseUntil)){
+   const progress=chaseProgress(performance.now(),isFreeRun()?freeChaseUntil:quizDeadline,isFreeRun()?FREE_CHASE_MS:QUIZ_MS);
+   target=Math.min(1,.48+.42*progress+.06*extraMemes.length);
+  }
+ }
+ tensionLevel=playing?tensionLevel+(target-tensionLevel)*Math.min(1,dt*3):0;
+ tensionOverlay.style.opacity=String(tensionLevel*(reducedMotion.matches?.48:.85));
+ if(playing&&target>.12&&!roadMusic.muted&&actx?.state==='running'&&actx.currentTime>=tensionBeatAt){
+  const now=actx.currentTime;
+  tensionBeatAt=now+1.15-.72*tensionLevel;
+  for(const delay of [0,.13]){
+   const at=now+delay,o=actx.createOscillator(),g=actx.createGain();
+   o.type='sine';o.frequency.setValueAtTime(78,at);o.frequency.exponentialRampToValueAtTime(42,at+.12);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.025+.055*tensionLevel,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+.16);
+   o.connect(g).connect(actx.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start(at);o.stop(at+.17);
+  }
+ }
+}
 function updateChaseHaptics(){
  if(G.state!=='playing'||encounterZ===null||encounterHapticEscaped){haptics.update('idle');return;}
  const visible=photoDog.visible||extraMemes.some(m=>m.visible);
@@ -1653,6 +1684,7 @@ function frame(timestamp) {
   updateCamera(dt, t);
   updatePhotoDog(dt,t);
   updateChaseHaptics();
+  updateTensionAtmosphere(dt);
   updateCoinFlip(dt);
   updateHud();
   // Real world-space surfaces and recycled scenery replace screen-space strip scrolling.
