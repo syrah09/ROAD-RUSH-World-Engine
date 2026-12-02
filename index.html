@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Play ROAD RUSH, a free Philippine road-safety runner game with Beginner, Intermediate and Pro practice quizzes, motorcycle chases and two-player online rooms. Unofficial LTO-themed educational game." />
+  <meta name="description" content="Play READRUSH, a free Philippine road-safety runner game with Beginner, Intermediate and Pro practice quizzes, motorcycle chases and two-player online rooms. Unofficial LTO-themed educational game." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <link rel="canonical" href="https://syrah09.github.io/ROAD-RUSH-World-Engine/" />
+  <link rel="canonical" href="https://readrush-game.vercel.app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="ROAD RUSH" />
-  <meta property="og:title" content="ROAD RUSH — Free Road Safety Runner Game" />
+  <meta property="og:site_name" content="READRUSH" />
+  <meta property="og:title" content="READRUSH — Free Road Safety Runner Game" />
   <meta property="og:description" content="Race, dodge hazards, and learn Philippine road safety through three quiz difficulties. Play solo or join a friend with a room code." />
-  <meta property="og:url" content="https://syrah09.github.io/ROAD-RUSH-World-Engine/" />
+  <meta property="og:url" content="https://readrush-game.vercel.app/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="ROAD RUSH — Road Safety Game" />
+  <meta name="twitter:title" content="READRUSH — Road Safety Game" />
   <meta name="twitter:description" content="Free browser-based road safety runner with practice quizzes and multiplayer rooms." />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"ROAD RUSH","url":"https://syrah09.github.io/ROAD-RUSH-World-Engine/","description":"Free browser-based educational road safety runner game with three difficulty levels, unofficial LTO-themed practice questions, and two-player online rooms.","genre":["Educational","Endless runner"],"gamePlatform":"Web browser","applicationCategory":"Game","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"READRUSH","url":"https://readrush-game.vercel.app/","description":"Free browser-based educational road safety runner game with three difficulty levels, unofficial LTO-themed practice questions, and two-player online rooms.","genre":["Educational","Endless runner"],"gamePlatform":"Web browser","applicationCategory":"Game","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"}}</script>
   <meta name="theme-color" content="#9fd8ff" />
-  <title>ROADRUSH</title>
+  <title>READRUSH</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23ffc61a' stroke='%23d18a00' stroke-width='8'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -210,7 +210,7 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
   <div id="flash"></div>
 
   <div class="overlay" id="menu"><main class="launch">
-<div class="eyebrow">WORLD ENGINE</div><h1>ROAD RUSH</h1><p class="launch-sub">Run. Learn. Level up.</p>
+<div class="eyebrow">WORLD ENGINE</div><h1>READRUSH</h1><p class="launch-sub">Run. Learn. Level up.</p>
 <div class="slot-shell"><button type="button" class="slot-arrow" id="slot-prev" aria-label="Previous category">‹</button><div class="mode-grid" id="mode-wheel" role="group" aria-label="Choose category"><button type="button" data-mode="custom" aria-pressed="false"><strong>My lessons</strong><small>Upload your reviewer</small></button><button type="button" data-mode="languages" aria-pressed="false"><strong>Languages</strong><small>Vocabulary practice</small></button><button type="button" data-mode="sign" aria-pressed="false"><strong>Sign language</strong><small>ASL fingerspelling · visual practice</small></button><button type="button" data-mode="math" aria-pressed="false"><strong>Mathematics</strong><small>Numbers and logic</small></button><button type="button" data-mode="coding" aria-pressed="false"><strong>Coding</strong><small>Programming concepts</small></button><button type="button" data-mode="road" aria-pressed="true"><strong>Road safety</strong><small>Traffic rules</small></button><button type="button" data-mode="online" aria-pressed="false"><strong>Multiplayer</strong><small>Play with a friend</small></button></div><button type="button" class="slot-arrow" id="slot-next" aria-label="Next category">›</button></div><div id="slot-dots" aria-label="Category selection"></div>
 <section id="lesson-panel" hidden><label for="lesson-file">Upload notes (TXT, MD, JSON)</label><input id="lesson-file" type="file" accept=".txt,.md,.json"><p id="lesson-status" aria-live="polite">Your file stays in this browser.</p></section>
 <section id="online-panel" hidden><div class="room-panel"><button id="create-room" type="button">Create room</button><input id="room-code" maxlength="6" placeholder="CODE" aria-label="Room code" /><button id="join-room" type="button">Join room</button><button id="leave-room" type="button">Leave</button></div><p id="room-status" aria-live="polite">Solo mode</p></section>
