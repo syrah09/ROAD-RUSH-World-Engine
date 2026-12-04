@@ -199,9 +199,11 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+<style>#back-during-game{position:fixed;z-index:101;top:max(108px,calc(env(safe-area-inset-top) + 96px));left:12px;background:#182820ed;color:#ffcf54;border:1px solid #ffcf5480;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:800;cursor:pointer;touch-action:manipulation}body:has(#menu:not(.hidden)) #back-during-game,body:has(#over:not(.hidden)) #back-during-game{display:none}body.quiz-active #back-during-game{top:auto;bottom:max(48px,env(safe-area-inset-bottom))}</style>
 </head>
 <body>
   <canvas id="game"></canvas>
+  <button type="button" id="back-during-game" aria-label="Return to main menu">← Back</button>
 
   <div class="hud">
     <div class="pill" id="score-hud">0</div>
@@ -240,6 +242,7 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
     <div class="stat">Coins <span id="final-coins">0</span></div>
     <div class="stat" style="font-size:16px">Best <span id="final-best">0</span></div>
     <button class="btn" id="again-btn">Play again</button>
+    <button class="btn" type="button" id="back-to-menu">← Main menu</button>
   </div>
 
   <div class="overlay hidden" id="quiz-overlay" role="region" aria-labelledby="quiz-question">
