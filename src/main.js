@@ -1045,6 +1045,21 @@ window.addEventListener('keydown',e=>{
   if(activeQuestion && /^Digit[1-4]$/.test(e.code)&&!e.repeat&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();answerQuiz(Number(e.code.slice(-1))-1);}
 });
  
+function returnToMenu() {
+  if (G.state === 'menu') return;
+  progressTick(); progressSubject = null;
+  G.state = 'menu';
+  roadMusic.pause();
+  multiplayer.close();
+  resetGame();
+  bossArena.hide();
+  ui.over.classList.add('hidden');
+  ui.menu.classList.remove('hidden');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#back-to-menu, #back-during-game')) returnToMenu();
+});
+
 function gameOver() {
   haptics.escape();
   bossArena.hide();
