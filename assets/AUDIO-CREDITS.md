@@ -1,5 +1,5 @@
 # Audio credits
 
-- **“Maiipit ka ngani” recording:** user-supplied video, TikTok watermark [@zildjan_677](https://www.tiktok.com/@zildjan_677). Source account is credited; copyright ownership and permission to redistribute have not been verified. All rights remain with the respective rights holders. Attribution is not a license.
-- Original game soundtrack and synthesized game effects are separate from the recording.
-- Custom audio should be owned or appropriately licensed by the user.
+- Default soundtrack and game effects are original procedural synthesis. No third-party recording is bundled in this revision.
+- Optional user-selected background and meme audio stays local to the browser. Only use tracks you own or are licensed to use; download recommendations: https://pixabay.com/music/ and https://freemusicarchive.org/. Check each track's terms and attribution requirements.
+- Image rights are separate from audio rights; obtain permission before publicly redistributing meme imagery.

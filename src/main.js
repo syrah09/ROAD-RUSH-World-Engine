@@ -876,6 +876,7 @@ function resetGame() {
   haptics.reset();
   stopMemeAudio();  freeRun=false;freeChaseUntil=0;bossArena.reset();
   resetEncounter();
+  resetIncomingMemes();
   shield=0;blast=0;gateZ=null;gateOpen=false;quizGate.visible=false;
   for(const h of roadHazards)scene.remove(h.mesh);
   roadHazards.length=0;
@@ -958,14 +959,17 @@ vibrationSetting.addEventListener('change',()=>{haptics.setEnabled(vibrationSett
 document.addEventListener('visibilitychange',()=>{haptics.setSuspended(document.hidden);});
 window.addEventListener('pagehide',()=>haptics.reset());
 function hideMemeDialogue(){memeBubble.hidden=true;quizDialogue.hidden=true;bubbleUntil=0;if(activeVoice){try{window.speechSynthesis?.cancel();}catch{}activeVoice=null;}}
-const recordedMeme=new Audio('./assets/assets_meme-cue.mp3');recordedMeme.preload='auto';recordedMeme.volume=.85;
-memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
+const recordedMeme=new Audio();recordedMeme.preload='none';recordedMeme.volume=.65;
 let customMemeURL='';
-document.getElementById('meme-file').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f||f.size>20*1024*1024)return;if(customMemeURL)URL.revokeObjectURL(customMemeURL);customMemeURL=URL.createObjectURL(f);stopMemeAudio();memeBuffer=null;recordedMeme.src=customMemeURL;prepareMemeAudio();});
-function stopMemeAudio(){if(memeSource){try{memeSource.stop();}catch{}memeSource=null;}recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
-let memeBuffer=null,memeSource=null,memeLoading=null;
-function prepareMemeAudio(){ensureAudio();if(!actx||memeBuffer||memeLoading)return;memeLoading=fetch(recordedMeme.src).then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status);return r.arrayBuffer();}).then(b=>actx.decodeAudioData(b)).then(b=>{memeBuffer=b;}).catch(e=>console.warn('Meme audio decode:',e)).finally(()=>{memeLoading=null;});}
-function playRecordedMeme(){if(!memeSound.checked)return;ensureAudio();if(memeSource||!recordedMeme.paused)return;if(memeBuffer&&actx?.state==='running'){const source=actx.createBufferSource();source.buffer=memeBuffer;const gain=actx.createGain();gain.gain.value=.85;source.connect(gain).connect(actx.destination);memeSource=source;source.onended=()=>{if(memeSource===source)memeSource=null;source.disconnect();gain.disconnect();};source.start();return;}try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(e=>{console.warn('Meme playback:',e);memeCue('catch');});}
+memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
+document.getElementById('meme-file').addEventListener('change',e=>{
+ const f=e.target.files?.[0];if(!f||!f.type.startsWith('audio/')||f.size>20*1024*1024)return;
+ stopMemeAudio();if(customMemeURL)URL.revokeObjectURL(customMemeURL);
+ customMemeURL=URL.createObjectURL(f);recordedMeme.src=customMemeURL;
+});
+function stopMemeAudio(){recordedMeme.pause();try{recordedMeme.currentTime=0;}catch{}}
+function prepareMemeAudio(){ensureAudio();}
+function playRecordedMeme(){if(!memeSound.checked)return;if(!customMemeURL){memeCue('encounter');return;}if(!recordedMeme.paused)return;try{recordedMeme.currentTime=0;}catch{}recordedMeme.play().catch(()=>memeCue('encounter'));}
 function speakMeme(stage){hideMemeDialogue();if(memeSound.checked){memeCue(stage===2?'catch':'tease');}}
 let activeQuestion = null;
 let quizDeadline = 0;
@@ -1326,6 +1330,16 @@ musicToggle?.addEventListener('click', (e) => {
   musicToggle.setAttribute('aria-pressed', String(!roadMusic.muted));
 });
 musicVolume?.addEventListener('input', (e) => roadMusic.setVolume(Number(e.target.value) / 100 * 0.5));
+const bgStatus=document.getElementById('background-audio-status');
+document.getElementById('background-audio').addEventListener('change',e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith('audio/')||file.size>50*1024*1024){bgStatus.textContent='Choose an audio file under 50 MB.';return;}
+ roadMusic.setTrack(file);bgStatus.textContent='Selected: '+file.name+' (local only)';
+});
+document.getElementById('clear-background-audio').addEventListener('click',()=>{
+ roadMusic.setTrack(null);document.getElementById('background-audio').value='';bgStatus.textContent='Using original soundtrack.';
+});
+
 
 window.addEventListener('keydown', (e) => {
   const k = e.code;
@@ -1427,6 +1441,8 @@ function updatePlaying(dt) {
   }
 
   updateRoadHazards(dt,prevPz);
+  updateIncomingMemes(dt,prevPz);
+  if(G.state!=='playing')return;
   // coins
   for (const c of coins) {
     if (c.taken) continue;
@@ -1567,7 +1583,7 @@ graphics.addEventListener('change',()=>{applyGraphicsQuality();landscapeIndex=-1
 applyGraphicsQuality();
 const timer = new THREE.Timer();
 // Roadside photo encounters replace physical obstacles.
-const encounterFiles=['dog-meme.jpg','meme5.jpeg','meme.jpeg','meme6.jpeg','meme1.jpeg','meme7.jpeg','meme3.jpeg','meme8.jpg','meme4.jpeg','meme9.jpeg','meme10.jpeg'];
+const encounterFiles=['dog-meme.jpg','meme5.jpeg','meme.jpeg','meme6.jpeg','meme1.jpeg','meme7.jpeg','meme3.jpeg','meme8.jpg','meme4.jpeg','meme9.jpeg','meme10.jpeg','meme10.webp','meme11.webp','meme12.webp','meme13.webp','meme14.webp','meme15.webp','meme16.webp','meme17.webp','meme19.webp'];
 const placeholder=document.createElement('canvas');placeholder.width=128;placeholder.height=128;
 const placeholderCtx=placeholder.getContext('2d');if(placeholderCtx){placeholderCtx.fillStyle='#302c24';placeholderCtx.fillRect(0,0,128,128);placeholderCtx.font='bold 70px sans-serif';placeholderCtx.textAlign='center';placeholderCtx.textBaseline='middle';placeholderCtx.fillStyle='#ffcf54';placeholderCtx.fillText('!',64,64);}
 const encounterTextures=encounterFiles.map(()=>{const t=new THREE.CanvasTexture(placeholder);t.colorSpace=THREE.SRGBColorSpace;return t;});
@@ -1580,6 +1596,65 @@ const photoDog=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.45),new THREE.MeshBa
 scene.add(photoDog);photoDog.visible=false;
 let encounterIndex=0, encounterZ=null, encounterPhase='waiting', wrongCount=0, encounterAudioPlayed=false,encounterHapticEscaped=false;
 const extraMemes=[];
+const incomingMemes=[];
+let nextIncomingAt=22, incomingIndex=11;
+const incomingWarning=document.getElementById('incoming-warning');
+const incomingGeometry=new THREE.PlaneGeometry(1.8,2.45);
+function clearIncoming(m){scene.remove(m.mesh);m.mesh.material.dispose();}
+function resetIncomingMemes(){
+ for(const m of incomingMemes)clearIncoming(m);
+ incomingMemes.length=0;nextIncomingAt=22;incomingIndex=11;
+ incomingWarning.hidden=true;
+}
+function updateIncomingMemes(dt,prevPz){
+ const distance=-G.pz;
+ if(distance>=nextIncomingAt&&!incomingMemes.length){
+  const index=incomingIndex++%encounterFiles.length;
+  const map=readyMeme(index);
+  if(map){
+   const lane=Math.floor(Math.random()*3);
+   const mesh=new THREE.Mesh(incomingGeometry,new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide,transparent:true,alphaTest:.12}));
+   mesh.position.set(laneX(lane),1.225,G.pz-Math.max(43,G.speed*2.5));
+   scene.add(mesh);incomingMemes.push({mesh,lane,index});
+   incomingWarning.textContent='Incoming meme — switch lanes!';
+   incomingWarning.hidden=false;memeCue('encounter');
+   nextIncomingAt=distance+({beginner:90,intermediate:72,pro:58}[selectedLevel]||90);
+  }
+ }
+ for(let i=incomingMemes.length-1;i>=0;i--){
+  const m=incomingMemes[i],p=m.mesh.position,oldZ=p.z;
+  p.z+=dt*({beginner:5,intermediate:7,pro:9}[selectedLevel]||5);
+  m.mesh.quaternion.copy(camera.quaternion);
+  const map=readyMeme(m.index);
+  if(map&&m.mesh.material.map!==map){m.mesh.material.map=map;m.mesh.material.needsUpdate=true;}
+  const im=m.mesh.material.map?.image;
+  if(im?.width&&im?.height)m.mesh.scale.x=Math.min(1.1,im.width/im.height*2.45/1.8);
+  const crossed=prevPz-oldZ>=-1.1&&G.pz-p.z<=1.1;
+  if(crossed&&Math.abs(G.px-p.x)<LANE_W*.40&&G.py<2.4){
+   clearIncoming(m);incomingMemes.splice(i,1);
+   if(shield>0){shield--;memeCue('flip');}else{memeCue('catch');crash();}
+  }else if(p.z>G.pz+3){clearIncoming(m);incomingMemes.splice(i,1);memeCue('correct');}
+ }
+ incomingWarning.hidden=!incomingMemes.length||G.state!=='playing';
+}
+document.getElementById('custom-memes').addEventListener('change',async e=>{
+ const files=Array.from(e.target.files||[]).slice(0,20);
+ let added=0;
+ for(const file of files){
+  if(!file.type.startsWith('image/')||file.size>8*1024*1024)continue;
+  const url=URL.createObjectURL(file);
+  try{
+   const image=new Image();image.src=url;await image.decode();
+   const ratio=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+   const existing=encounterFiles.indexOf(file.name);
+   if(existing>=0){encounterTextures[existing].image=c;encounterTextures[existing].needsUpdate=true;memeReady.add(existing);memeLoads.add(existing);}
+   else{const index=encounterFiles.length;encounterFiles.push(file.name);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;encounterTextures.push(texture);memeReady.add(index);memeLoads.add(index);}
+   added++;
+  }catch{}finally{URL.revokeObjectURL(url);}
+ }
+ document.getElementById('custom-meme-status').textContent=added+' image(s) loaded locally for this session.';
+});
 const flippedMemes=[];
 let coinPowerSpent=0, mainMemeFlipped=false;
 const flipButton=document.createElement('button');
@@ -1698,6 +1773,7 @@ function frame(timestamp) {
   updateMultiplayer(t);
   updateCamera(dt, t);
   updatePhotoDog(dt,t);
+  if(G.state!=='playing')incomingWarning.hidden=true;
   updateChaseHaptics();
   updateTensionAtmosphere(dt);
   updateCoinFlip(dt);
@@ -1724,7 +1800,7 @@ function frame(timestamp) {
     tile.matrixWorldNeedsUpdate=true;
   }
   const shifted=[];
-  for(const obj of [...coins.map(c=>c.mesh),...roadHazards.map(h=>h.mesh),quizGate,photoDog,...extraMemes]){
+  for(const obj of [...coins.map(c=>c.mesh),...roadHazards.map(h=>h.mesh),quizGate,photoDog,...extraMemes,...incomingMemes.map(m=>m.mesh)]){
     shifted.push([obj,obj.position.y]);obj.position.y+=samples(obj.position.z);
   }
   renderer.render(scene,camera);

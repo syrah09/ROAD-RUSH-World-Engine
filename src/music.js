@@ -51,7 +51,7 @@ export function createRoadRushMusic() {
     if(!playing||!ctx) return;
     while(nextTime<ctx.currentTime+0.12) {schedule(step++,nextTime);nextTime+=sixteenth;}
   }
-  return {
+  const synth = {
     start() {
       if(!init()) return;
       if(playing) return;
@@ -79,5 +79,17 @@ export function createRoadRushMusic() {
       if(ctx&&master&&!muted) {master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(volume,ctx.currentTime,0.025);}
     },
     get muted(){return muted;}
+  };
+  const personal=new Audio();personal.loop=true;personal.preload='metadata';
+  let trackURL='',active=false;
+  function playPersonal(){personal.play().catch(()=>{const status=document.getElementById('background-audio-status');if(status)status.textContent='Audio could not play. Choose a supported file or reset to original.';});}
+  function resume(){active=true;if(trackURL){synth.pause();if(!muted)playPersonal();}else synth.resume();}
+  return {
+    start:resume,resume,
+    pause(){active=false;synth.pause();personal.pause();},
+    setMuted(value){synth.setMuted(value);if(trackURL){if(value)personal.pause();else if(active)playPersonal();}},
+    setVolume(value){synth.setVolume(value);personal.volume=Math.max(0,Math.min(1,Number(value)*2||0));},
+    setTrack(file){personal.pause();personal.removeAttribute('src');personal.load();if(trackURL)URL.revokeObjectURL(trackURL);trackURL=file?URL.createObjectURL(file):'';if(trackURL){personal.src=trackURL;personal.volume=Math.min(1,volume*2);synth.pause();if(active&&!muted)playPersonal();}else if(active)synth.resume();},
+    get muted(){return synth.muted;}
   };
 }

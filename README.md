@@ -155,3 +155,7 @@ See [LICENSE](LICENSE) for the repository's license.
 5. **Quality assurance:** Automated tests for quiz logic, mobile usability, and regression testing.
 
 **Mission:** Help players remember road-safety principles through engaging, repeatable practice—not just memorizing answers.
+
+## Incoming memes and personal audio
+
+Incoming memes advance toward the runner in a lane; switch lanes to avoid collisions. Existing quiz chases remain. Select a personal audio file from the menu to replace the original soundtrack locally, or reset to original music. Use only properly licensed tracks. Optional custom image files remain local to the current browser session.
