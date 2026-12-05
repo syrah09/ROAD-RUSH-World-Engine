@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lto-road-rush.vercel.app/sitemap.xml
+Sitemap: https://readrush-game.vercel.app/sitemap.xml

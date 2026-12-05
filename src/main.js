@@ -1079,7 +1079,8 @@ function gameOver() {
     saveBest(G.best);
   }
   const finalRoad = document.getElementById('road-final');
-  if (finalRoad) finalRoad.textContent = roadStatus() + ' · ' + missionText();
+  if (finalRoad) finalRoad.textContent = 'Correct: '+road.correct+' · Trust: '+road.trust+'/100 · '+(road.correct>=3&&road.trust>=80?'Mission complete':'Mission incomplete');
+  const reportDetails=document.querySelector('.result-details');if(reportDetails)reportDetails.open=false;
   ui.finalScore.textContent = G.score;
   ui.finalCoins.textContent = G.coins;
   ui.finalBest.textContent = G.best;

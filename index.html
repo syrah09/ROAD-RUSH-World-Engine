@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Play READRUSH, a free Philippine road-safety runner game with Beginner, Intermediate and Pro practice quizzes, motorcycle chases and two-player online rooms. Unofficial LTO-themed educational game." />
+  <meta name="description" content="Play READRUSH, a free educational endless runner. Dodge memes and road obstacles, practice Philippine road safety, math, languages and coding, or play with a friend." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://readrush-game.vercel.app/" />
+  <script>try{const u=new URL(location.href);for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||/^(gclid|fbclid|msclkid|dclid|igshid)$/i.test(k))u.searchParams.delete(k);if(u.href!==location.href)history.replaceState(history.state,"",u.pathname+u.search+u.hash);}catch{}</script>
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="READRUSH" />
   <meta property="og:title" content="READRUSH — Free Road Safety Runner Game" />
@@ -16,7 +17,7 @@
   <meta name="twitter:description" content="Free browser-based road safety runner with practice quizzes and multiplayer rooms." />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"READRUSH","url":"https://readrush-game.vercel.app/","description":"Free browser-based educational road safety runner game with three difficulty levels, unofficial LTO-themed practice questions, and two-player online rooms.","genre":["Educational","Endless runner"],"gamePlatform":"Web browser","applicationCategory":"Game","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"}}</script>
   <meta name="theme-color" content="#9fd8ff" />
-  <title>READRUSH</title>
+  <title>READRUSH – Free Learning &amp; Road Safety Runner Game</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23ffc61a' stroke='%23d18a00' stroke-width='8'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -213,11 +214,11 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
     </div>
   </div>
 
-  <div id="chapter-hud">01 · The Countryside</div><div id="trust-panel">PUBLIC TRUST <progress id="trust-meter" max="100" value="70"></progress></div><div id="mission-hud"></div><div id="road-hud" aria-label="Road intelligence and trust"></div>
+  <div id="chapter-hud">01 · The Countryside</div><div id="trust-panel">Trust <progress id="trust-meter" max="100" value="70"></progress></div><div id="mission-hud"></div><div id="road-hud" aria-label="Road intelligence and trust"></div>
   <div id="flash"></div>
 
   <div class="overlay" id="menu"><main class="launch">
-<div class="eyebrow">WORLD ENGINE</div><h1>READRUSH</h1><p class="launch-sub">Run. Learn. Level up.</p>
+<h1>READRUSH</h1><p class="launch-sub">Run, dodge memes and learn as you play.</p>
 <div class="slot-shell"><button type="button" class="slot-arrow" id="slot-prev" aria-label="Previous category">‹</button><div class="mode-grid" id="mode-wheel" role="group" aria-label="Choose category"><button type="button" data-mode="custom" aria-pressed="false"><strong>My lessons</strong><small>Upload your reviewer</small></button><button type="button" data-mode="languages" aria-pressed="false"><strong>Languages</strong><small>Vocabulary practice</small></button><button type="button" data-mode="sign" aria-pressed="false"><strong>Sign language</strong><small>ASL fingerspelling · visual practice</small></button><button type="button" data-mode="math" aria-pressed="false"><strong>Mathematics</strong><small>Numbers and logic</small></button><button type="button" data-mode="coding" aria-pressed="false"><strong>Coding</strong><small>Programming concepts</small></button><button type="button" data-mode="road" aria-pressed="true"><strong>Road safety</strong><small>Traffic rules</small></button><button type="button" data-mode="online" aria-pressed="false"><strong>Multiplayer</strong><small>Play with a friend</small></button></div><button type="button" class="slot-arrow" id="slot-next" aria-label="Next category">›</button></div><div id="slot-dots" aria-label="Category selection"></div>
 <section id="lesson-panel" hidden><label for="lesson-file">Upload notes (TXT, MD, JSON)</label><input id="lesson-file" type="file" accept=".txt,.md,.json"><p id="lesson-status" aria-live="polite">Your file stays in this browser.</p></section>
 <section id="online-panel" hidden><div class="room-panel"><button id="create-room" type="button">Create room</button><input id="room-code" maxlength="6" placeholder="CODE" aria-label="Room code" /><button id="join-room" type="button">Join room</button><button id="leave-room" type="button">Leave</button></div><p id="room-status" aria-live="polite">Solo mode</p></section>
@@ -234,13 +235,13 @@ body:has(#boss-hud:not([hidden])) #road-hud,body:has(#boss-hud:not([hidden])) #t
   </div>
 <a class="profile-link" href="https://github.com/syrah09" target="_blank" rel="noopener noreferrer">GitHub · @syrah09</a>
 </main></div>
+<style>#over{gap:14px;text-align:center}#over .title{font-size:clamp(28px,5vw,42px)!important;letter-spacing:-.025em}#over .result-score{display:grid;gap:2px;line-height:1}#final-score{font-size:clamp(54px,10vw,86px);font-weight:850;color:#ffcf54;font-variant-numeric:tabular-nums}.result-score small,.result-metrics small{font-size:12px;color:#d7e1d8;font-weight:500}.result-metrics{display:flex;gap:32px;justify-content:center}.result-metrics>div{display:grid;gap:3px}.result-metrics span{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}.result-details{max-width:min(320px,90vw);font-size:12px;color:#cbd7ce}.result-details summary{cursor:pointer;padding:6px}.result-details p{padding:6px 0}#over .btn{min-width:190px;margin:0}#road-hud,#mission-hud,#best-hud{visibility:hidden}body:has(#over:not(.hidden)) .hud,body:has(#over:not(.hidden)) #chapter-hud,body:has(#over:not(.hidden)) #trust-panel{visibility:hidden}#chapter-hud{opacity:.8}</style>
 <div class="overlay hidden" id="over">
-    <div class="title" style="font-size: clamp(34px, 7vw, 64px)">Journey report</div>
+    <div class="title" style="font-size: clamp(34px, 7vw, 64px)">Game over</div>
     <div id="new-best" class="new-best hidden">NEW BEST!</div>
-    <div class="stat" id="road-final"></div>
-    <div class="stat">Score <span id="final-score">0</span></div>
-    <div class="stat">Coins <span id="final-coins">0</span></div>
-    <div class="stat" style="font-size:16px">Best <span id="final-best">0</span></div>
+    <div class="result-score"><span id="final-score">0</span><small>Score</small></div>
+    <div class="result-metrics"><div><span id="final-coins">0</span><small>Coins</small></div><div><span id="final-best">0</span><small>Best</small></div></div>
+    <details class="result-details"><summary>Learning results</summary><p id="road-final"></p></details>
     <button class="btn" id="again-btn">Play again</button>
     <button class="btn" type="button" id="back-to-menu">← Main menu</button>
   </div>
