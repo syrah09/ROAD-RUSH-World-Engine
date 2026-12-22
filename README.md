@@ -2,58 +2,22 @@
 
 **Run. Dodge. Learn the rules of the road.**
 
-> **Development history:** [Read the full request-to-implementation documentation](docs/DEVELOPMENT_DOCUMENTATION.md), including feature requests, code walkthroughs, deployment milestones, testing checklist, and limitations.
+[Play READRUSH](https://readrush-game.vercel.app/) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md) · [Development history](docs/DEVELOPMENT_DOCUMENTATION.md)
 
-
-READRUSH is a browser-based **3D endless runner with road-safety quiz checkpoints**, adapted from the open-source [Subway Rush](https://github.com/AmineDehane/subway-surfers) project. It combines arcade gameplay with short questions about safe road behavior and, eventually, verified Philippine Land Transportation Office (LTO) rules.
+READRUSH is a three-lane browser game adapted from the open-source [Subway Rush](https://github.com/AmineDehane/subway-surfers) project. Dodge hazards and answer questions while the runner keeps moving.
 
 > **Project status: playable prototype / work in progress.** The current questions are general road-safety examples, **not an official LTO exam bank**. Do not use the prototype as an authoritative source for traffic laws, penalties, or licensing requirements.
 
-## The idea
+## Your first run
 
-A fast-paced three-lane runner becomes a learning tool. The player dodges hazards, jumps barriers, slides under signs, and collects coins. At regular distance checkpoints, gameplay **pauses** and a multiple-choice road-safety question appears. Answering correctly awards bonus points; every answer includes a brief explanation. The game resumes after the player continues.
+1. Select **Road safety**, choose **Beginner**, then press **Start adventure**.
+2. Switch lanes, jump or roll to dodge hazards. When a question appears, keep steering. You have **20 seconds** to answer.
+3. A wrong choice becomes unavailable. Try another before the timer runs out. A correct answer opens the gate and earns **5 coins**.
+4. Get **10 correct answers** in one run to unlock **Free Run**, where the chase continues without quizzes.
 
-The goal is to make traffic-safety learning approachable for students, new drivers, and anyone reviewing road rules without turning the game into a static questionnaire.
+This prototype is for practice. It doesn’t offer licensing, certification or real driving instruction.
 
-## Scope
-
-### Implemented in this prototype
-- Three-lane 3D endless-runner mechanics, jumping, sliding, obstacles, coins, and increasing speed (inherited from the original game).
-- Desktop keyboard and mobile swipe controls.
-- Road-safety checkpoint approximately every 250 distance points, beginning at 150.
-- Multiple-choice questions with immediate explanations and a **+5 coin bonus** for correct answers.
-- Gameplay paused while the player answers; a running correct-answer counter.
-- Browser-local high score from the original runner.
-- Structured question data in a dedicated module, separate from 3D rendering and collision logic.
-
-### Planned, not yet implemented
-- Curated, officially sourced Philippine LTO question sets, reviewed for current wording and rules.
-- Categories for signs, right-of-way, licensing, road markings, and defensive driving.
-- Difficulty levels, topic progress, and a results/learning dashboard.
-- More Philippine-road-themed scenery and hazards, audio/accessibility improvements, and testing on more devices.
-- Optional offline learning mode and question content versioning.
-
-### Out of scope for the first release
-- Official LTO accreditation, certification, or exam simulation.
-- Real driving instruction, enforcement, penalties, or legal advice.
-- Accounts, personal data collection, and server-side leaderboards.
-
-## Gameplay loop
-
-```text
-Start run → Dodge / jump / slide / collect
-                  ↓
-          Reach checkpoint
-                  ↓
-        Freeze the runner
-                  ↓
-         Answer 1 question
-                  ↓
-        Feedback + explanation
-                  ↓
-          Resume the run
-                  ↺
-```
+The menu also offers languages, sign language, mathematics, coding and custom lessons. For a two-player session, choose **Multiplayer** and use **Create room** on one device and **Join room** on the other. Connectivity can vary by network.
 
 ## Controls
 
@@ -62,31 +26,33 @@ Start run → Dodge / jump / slide / collect
 | Change lane | ← / → or A / D | Swipe left / right |
 | Jump | ↑, W or Space | Swipe up |
 | Roll / fast drop | ↓ or S | Swipe down |
-| Answer quiz | Click a choice | Tap a choice |
+| Answer quiz | Press 1–4 for the corresponding choice or click it | Tap a choice |
 
 ## Run locally
 
 No build tools or package installation are required. Use a local HTTP server because the app uses JavaScript ES modules:
 
 ```bash
-git clone https://github.com/Daisy09-dev/subway-surfers.git
-cd subway-surfers
-python3 -m http.server 8000
+git clone https://github.com/syrah09/ROAD-RUSH-World-Engine.git
+cd ROAD-RUSH-World-Engine
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Visit **http://localhost:8000**.
+Open <http://127.0.0.1:8000/> and look for **Start adventure**. Run the server from the directory containing `index.html`. Press Ctrl+C in the terminal to stop it.
 
-### Deploy with GitHub Pages
-
-In repository **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/(root)**, then save. Once GitHub Pages deploys, the intended address is:
-
-https://daisy09-dev.github.io/subway-surfers/
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the Node.js tests and browser checks.
 
 ## Deploy
 
+### GitHub Pages
+
+In repository **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/(root)**, then save. Once GitHub Pages deploys, the intended address is:
+
+https://syrah09.github.io/ROAD-RUSH-World-Engine/
+
 ### Vercel (recommended)
 
-1. Connect the **Vercel** integration and import `Daisy09-dev/subway-surfers` from GitHub.
+1. Connect the **Vercel** integration and import `syrah09/ROAD-RUSH-World-Engine` from GitHub.
 2. Choose **Other** as the framework preset if prompted. This is a static site with no package install or build step.
 3. Keep the project root as `./`, and deploy. The included `vercel.json` sets the output directory to the repository root.
 4. Enable Git-based automatic deployments for future changes to `main`.
@@ -100,12 +66,12 @@ docker run --rm -p 8080:80 lto-road-rush
 
 Open **http://localhost:8080**. The container serves the existing HTML, JavaScript modules, assets, and vendored Three.js through Nginx. It does not require a Node.js runtime.
 
-> These are deployment instructions, not confirmation of a live deployment. Verify the hosted URL and complete a browser playthrough before publishing it as ready.
+After deployment, verify the hosted URL and complete a browser playthrough before sharing it.
 
-## Clean project structure
+## Project structure
 
 ```text
-subway-surfers/
+ROAD-RUSH-World-Engine/
 ├── index.html              # Canvas, HUD, menus, accessible quiz overlay
 ├── src/
 │   ├── main.js             # Existing Three.js runner and checkpoint integration
@@ -123,7 +89,7 @@ subway-surfers/
 - **Keep rendering separate from scoring.** The quiz module exports pure functions; the runner controls pausing and UI.
 - **Do not hardcode legal penalties or licensing rules** without a dated, official source and review.
 - Use clear variable names, short functions, accessible labels, and avoid unnecessary dependencies.
-- Test desktop/mobile input, checkpoint pause/resume, collision handling, and answer feedback before release.
+- Test desktop/mobile input, the live quiz countdown, collision handling, and answer feedback before release.
 - Prefer incremental refactoring of the inherited `src/main.js` over rewriting the physics engine without tests.
 
 ## Educational content and verification
@@ -148,13 +114,13 @@ See [LICENSE](LICENSE) for the repository's license.
 
 ## Roadmap
 
-1. **MVP:** Quiz checkpoints, clear explanations, and rewards — initial implementation committed.
+1. **MVP:** Timed quiz challenges and coin rewards are implemented.
 2. **Content quality:** Review questions against official LTO materials and add source metadata.
 3. **Philippine road setting:** Introduce road signs and themed obstacles without compromising gameplay clarity.
 4. **Learning analytics:** End-of-run accuracy, category feedback, and accessible review mode.
 5. **Quality assurance:** Automated tests for quiz logic, mobile usability, and regression testing.
 
-**Mission:** Help players remember road-safety principles through engaging, repeatable practice—not just memorizing answers.
+**Mission:** Help players remember road-safety principles through repeatable practice.
 
 ## Incoming memes and personal audio
 
