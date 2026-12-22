@@ -1,10 +1,12 @@
 # ROAD RUSH — Development Documentation and Request-to-Implementation Record
 
-**Project:** ROAD RUSH (formerly LTO Road Rush)  
-**Repository:** https://github.com/Daisy09-dev/subway-surfers  
-**Playable site:** https://lto-road-rush.vercel.app/  
+**Project:** [READRUSH](../README.md) (formerly ROAD RUSH and LTO Road Rush)<br>
+**Repository:** https://github.com/syrah09/ROAD-RUSH-World-Engine<br>
+**Playable site:** https://readrush-game.vercel.app/<br>
 **Documented:** 24 November 2026  
 **Status:** Iterative educational game prototype. Deployments have reported READY, but end-to-end browser, mobile, and multiplayer playtesting has **not** been confirmed.
+
+> This log records earlier versions. For current controls, timing and Free Run, see [Your first run](../README.md#your-first-run).
 
 ## 1. Purpose and origin
 
@@ -157,7 +159,7 @@ These commits illustrate the progression of the requests; they are not a complet
 | Chasers generate targeted barriers | `ffda72a` |
 | Visible throwing animation instead of text | `14f861f` |
 
-For the authoritative and complete history, see the repository's [commit log](https://github.com/Daisy09-dev/subway-surfers/commits/main/).
+For the authoritative and complete history, see the repository's [commit log](https://github.com/syrah09/ROAD-RUSH-World-Engine/commits/main/).
 
 ## 6. Key functions for a code walkthrough
 
@@ -178,21 +180,21 @@ For the authoritative and complete history, see the repository's [commit log](ht
 
 ## 7. How to run and demonstrate the game
 
-**Play online:** https://lto-road-rush.vercel.app/
+**Play online:** https://readrush-game.vercel.app/
 
 **Run locally:**
 
 ```bash
-git clone https://github.com/Daisy09-dev/subway-surfers.git
-cd subway-surfers
-python3 -m http.server 8000
+git clone https://github.com/syrah09/ROAD-RUSH-World-Engine.git
+cd ROAD-RUSH-World-Engine
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open http://localhost:8000 in a browser.
+Open http://127.0.0.1:8000/ in a browser.
 
-**Suggested demonstration:** Start on Beginner; show movement and the quiz flow; reach 15 points to unlock the dog; reach 45 points to unlock the screaming character; keep running to observe their throws; show a collision and game-over sound; then demonstrate Create Room / Join Room using two separate devices if the connection succeeds.
+**Suggested demonstration** — Choose Road safety and Beginner, then select **Start adventure**. Show how to steer while a question counts down, answer with a numbered key or tap a choice, and check the coin reward. If two devices are available, try creating and joining a multiplayer room.
 
-## 8. Testing checklist
+## 8. Testing checklist from the original build
 
 - [ ] Refresh the live site and confirm the latest deployment is served.
 - [ ] Verify Beginner, Intermediate, and Pro start and display their intended question pools.
@@ -222,6 +224,6 @@ Open http://localhost:8000 in a browser.
 
 The project was adapted from the open-source Subway Rush repository; preserve its original license and attribution as required by the repository's `LICENSE` file. Subsequent changes were guided by the project owner's conversational feature requests and implemented with AI-assisted code editing and GitHub/Vercel tools. This documentation distinguishes requested functionality, source-code implementation, deployment status, and testing gaps.
 
-**Project name:** ROAD RUSH  
-**Public site:** https://lto-road-rush.vercel.app/  
-**Source code:** https://github.com/Daisy09-dev/subway-surfers
+**Project name:** READRUSH<br>
+**Public site:** https://readrush-game.vercel.app/<br>
+**Source code:** https://github.com/syrah09/ROAD-RUSH-World-Engine
