@@ -14,7 +14,56 @@ const decks=new Map();
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function question(row,id){const [prompt,correct,...wrong]=row;const choices=shuffle([correct,...wrong]);return {id,prompt,choices,answer:choices.indexOf(correct)};}
 function fromNotes(raw){const lines=raw.split(/\n|(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>=12&&x.length<=300).slice(0,500);const words=[...new Set(lines.flatMap(x=>x.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]))];const out=[];for(const line of lines){const candidates=(line.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]).filter(w=>w.length>=5);const answer=candidates.sort((a,b)=>b.length-a.length)[0];if(!answer)continue;const wrong=shuffle(words.filter(w=>w.toLowerCase()!==answer.toLowerCase()&&!line.toLowerCase().includes(w.toLowerCase()))).slice(0,3);if(wrong.length<2)continue;out.push(['Complete the lesson: '+line.replace(answer,'_____'),answer,...wrong]);}return out;}
-export function setupLearning(){const cards=document.querySelectorAll('[data-mode]'),file=document.getElementById('lesson-file'),status=document.getElementById('lesson-status');for(const card of cards)card.addEventListener('click',()=>{mode=card.dataset.mode;for(const c of cards)c.setAttribute('aria-pressed',String(c===card));document.getElementById('lesson-panel').hidden=mode!=='custom';document.getElementById('online-panel').hidden=mode!=='online';});file.addEventListener('change',async()=>{uploaded=[];decks.delete('custom');const f=file.files[0];if(!f)return;try{if(f.size>2e6)throw Error('Choose a file under 2 MB.');const raw=await f.text();if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(raw);if(!Array.isArray(data))throw Error('Use an array of question objects.');uploaded=data.filter(q=>typeof q.prompt==='string'&&Array.isArray(q.choices)&&q.choices.length>=2&&q.choices.length<=4&&q.choices.every(c=>typeof c==='string')&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.choices.length).map(q=>[q.prompt,q.choices[q.answer],...q.choices.filter((_,i)=>i!==q.answer)]);}else if(/\.(txt|md)$/i.test(f.name)){uploaded=fromNotes(raw);}else throw Error('Use TXT, MD or JSON.');if(!uploaded.length)throw Error('Not enough usable lesson content.');status.textContent=uploaded.length+' questions ready · '+f.name;}catch(e){status.textContent=e.message;}});}
+export function setupLearning() {
+  const cards = document.querySelectorAll('[data-mode]');
+  const file = document.getElementById('lesson-file');
+  const status = document.getElementById('lesson-status');
+  const emptyStatus = status.textContent;
+  for (const card of cards) {
+    card.addEventListener('click', () => {
+      mode = card.dataset.mode;
+      for (const c of cards) c.setAttribute('aria-pressed', String(c === card));
+      document.getElementById('lesson-panel').hidden = mode !== 'custom';
+      document.getElementById('online-panel').hidden = mode !== 'online';
+    });
+  }
+
+  // File reads can finish out of order. Clearing the input also supersedes a read.
+  let selection = 0;
+  file.addEventListener('change', async () => {
+    const current = ++selection;
+    uploaded = [];
+    decks.delete('custom');
+    const f = file.files[0];
+    status.textContent = f ? 'Reading ' + f.name + '…' : emptyStatus;
+    if (!f) return;
+
+    try {
+      if (f.size > 2e6) throw Error('Choose a file under 2 MB.');
+      const raw = await f.text();
+      if (current !== selection) return;
+
+      if (f.name.toLowerCase().endsWith('.json')) {
+        const data = JSON.parse(raw);
+        if (!Array.isArray(data)) throw Error('Use an array of question objects.');
+        uploaded = data
+          .filter(q => q && typeof q.prompt === 'string' && Array.isArray(q.choices)
+            && q.choices.length >= 2 && q.choices.length <= 4
+            && q.choices.every(c => typeof c === 'string')
+            && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length)
+          .map(q => [q.prompt, q.choices[q.answer], ...q.choices.filter((_, i) => i !== q.answer)]);
+      } else if (/\.(txt|md)$/i.test(f.name)) {
+        uploaded = fromNotes(raw);
+      } else {
+        throw Error('Use TXT, MD or JSON.');
+      }
+      if (!uploaded.length) throw Error('Not enough usable lesson content.');
+      status.textContent = uploaded.length + ' questions ready · ' + f.name;
+    } catch (e) {
+      if (current === selection) status.textContent = e.message;
+    }
+  });
+}
 export function canStartLearning(){if(mode==='custom'&&!uploaded.length){document.getElementById('lesson-status').textContent='Upload a usable lesson first.';return false;}return true;}
 export function resetLearning(){ /* Preserve unused questions between runs. */ }
 export function learningQuestion(){const bank=mode==='custom'?uploaded:banks[mode];if(!bank?.length)return null;let deck=decks.get(mode);if(!deck||!deck.remaining.length){const last=deck?.last;const remaining=shuffle(bank.map((_,i)=>i));if(remaining.length>1&&remaining[0]===last)[remaining[0],remaining[1]]=[remaining[1],remaining[0]];deck={remaining,last};decks.set(mode,deck);}const i=deck.remaining.shift();deck.last=i;const q=question(bank[i],mode+'-'+i);if(mode==='sign')q.signLetter=bank[i][1];return q;}

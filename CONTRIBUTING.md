@@ -13,10 +13,10 @@ Open <http://127.0.0.1:8000/>. Fork the repository, create a topic branch, and s
 
 ## Testing
 
-From the repository root, run the three logic tests in one command. Use Node.js 22.7 or later with default module detection. These checks need no package installation.
+From the repository root, run the logic tests in one command. Use Node.js 22.7 or later with default module detection. These checks need no package installation.
 
 ```sh
-node --test tests/chase.test.mjs tests/boss.test.mjs tests/haptics.test.mjs
+node --test tests/chase.test.mjs tests/boss.test.mjs tests/haptics.test.mjs tests/lesson-upload.test.mjs
 ```
 
 If an older setup command gives `bad option: --experimental-default-type=module`, use the command above. Node.js [detects the ES module syntax](https://nodejs.org/en/blog/release/v22.7.0) in the imported game files.
